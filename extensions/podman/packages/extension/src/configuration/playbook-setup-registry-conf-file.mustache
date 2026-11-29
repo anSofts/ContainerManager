@@ -1,0 +1,10 @@
+---
+- name: Create a symbolic link for registries.conf from host to VM
+  hosts: localhost
+  become: true
+  tasks:
+    - name: Create symbolic link with sudo from the host
+      ansible.builtin.file:
+        src: "{{{configurationFileInsideVmPath}}}"
+        dest: "/etc/containers/registries.conf.d/{{{configurationFileName}}}"
+        state: link

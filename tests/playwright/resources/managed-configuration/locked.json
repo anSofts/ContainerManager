@@ -1,0 +1,15 @@
+{
+  "locked": [
+    "terminal.integrated.lineHeight",
+    "tasks.Toast",
+    "preferences.ExitOnClose",
+    "registries.preferred",
+    "proxy.http",
+    "proxy.https",
+    "extensions.catalog.enabled",
+    "extensions.localExtensions.enabled",
+    "extensions.customExtensions.enabled",
+    "preferences.update.appUpdate",
+    "providers.allowUpdate"
+  ]
+}

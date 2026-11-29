@@ -1,0 +1,15 @@
+{
+  "name": "website-argos",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "screenshot": "playwright test",
+    "upload": "npx @argos-ci/cli upload --build-name website ./screenshots"
+  },
+  "devDependencies": {
+    "@argos-ci/cli": "^6.15.0",
+    "@argos-ci/playwright": "^7.10.2",
+    "@playwright/test": "1.65.1",
+    "cheerio": "^1.2.0"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "rules": [
+    {
+      "event": "list.*",
+      "frequency": "dailyPerInstance"
+    },
+    {
+      "event": "container-events-failure",
+      "frequency": "dailyPerInstance"
+    },
+    {
+      "event": "checkIfSocketDisguisedFailed",
+      "frequency": "dailyPerInstance"
+    },
+    {
+      "event": "shellInContainer.error",
+      "frequency": "dailyPerInstance"
+    },
+    {
+      "event": "containerStats",
+      "frequency": "dailyPerInstance"
+    },
+    {
+      "event": "registerKubernetesProviderConnection",
+      "frequency": "dailyPerInstance"
+    }
+  ]
+}
