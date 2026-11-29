@@ -35,7 +35,11 @@ public enum CLI {
     ]
 
     public static func executable(_ name: String) throws -> URL {
-        if name == "/usr/bin/curl" { return URL(fileURLWithPath: name) }
+        // System tools (curl, tar) are called by absolute path and never looked up.
+        if name.hasPrefix("/usr/bin/") {
+            guard FileManager.default.isExecutableFile(atPath: name) else { throw Failure("Programma di sistema mancante: " + name) }
+            return URL(fileURLWithPath: name)
+        }
         if let custom = UserDefaults.standard.string(forKey: "executable." + name), !custom.isEmpty {
             guard custom.hasPrefix("/"), FileManager.default.isExecutableFile(atPath: custom) else { throw Failure("Percorso configurato non eseguibile: " + name) }
             return URL(fileURLWithPath: custom)
@@ -60,7 +64,8 @@ public enum CLI {
     // Drain both descriptors without waiting on the UI thread. Stream callbacks receive
     // complete lines only, so a credential split across two reads is masked together.
     public static func run(_ name: String, _ args: [String], timeout: TimeInterval = 30,
-                           secrets: [String] = [], stream: ((String) -> Void)? = nil) async throws -> Data {
+                           secrets: [String] = [], redacting: Bool = true,
+                           stream: ((String) -> Void)? = nil) async throws -> Data {
         let url = try executable(name)
         let task = Task.detached(priority: .utility) { () throws -> Data in
             let child = Process(), stdout = Pipe(), stderr = Pipe()
@@ -88,8 +93,11 @@ public enum CLI {
                 let line = String(decoding: pending, as: UTF8.self)
                 if line.contains("-----BEGIN "), line.contains("PRIVATE KEY-----") { inPrivateKey = true }
                 defer { if line.contains("-----END "), line.contains("PRIVATE KEY-----") { inPrivateKey = false } }
+                if dropping { return "[riga lunga omessa]" }
+                // Internal parsing (e.g. archive listings) is never displayed and must see real names.
+                guard redacting else { return line }
                 if inPrivateKey || secrets.contains(where: { !($0.isEmpty) && line.contains($0) }) { return "[riga riservata]" }
-                return dropping ? "[riga lunga omessa]" : redact(line)
+                return redact(line)
             }
             var bytes = [UInt8](repeating: 0, count: 8192)
             let start = ProcessInfo.processInfo.systemUptime

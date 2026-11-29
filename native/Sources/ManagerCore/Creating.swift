@@ -15,12 +15,34 @@ public struct NewContainer {
     /// Publish ports on 127.0.0.1 only (default), instead of every network interface.
     public var localOnly = true
     public var start = true
+    /// Optional command and arguments, split like a shell would but never run by one.
+    public var command = ""
     public init() {}
+
+    /// Splits `command` on spaces, honouring single and double quotes and backslashes.
+    public static func arguments(_ text: String) throws -> [String] {
+        var args: [String] = [], current = "", quote: Character?, escaping = false, started = false
+        for char in text {
+            if escaping { current.append(char); escaping = false; continue }
+            if char == "\\" && quote != "'" { escaping = true; started = true; continue }
+            if let q = quote {
+                if char == q { quote = nil } else { current.append(char) }
+            } else if char == "'" || char == "\"" {
+                quote = char; started = true
+            } else if char == " " || char == "\t" {
+                if started { args.append(current); current = ""; started = false }
+            } else { current.append(char); started = true }
+        }
+        guard quote == nil, !escaping else { throw Failure("Comando non valido: virgolette non chiuse.") }
+        if started { args.append(current) }
+        return args
+    }
 
     /// Label set on everything the app creates, so it can be recognised later.
     public static let label = "it.ansofts.created-by=ContainerManager"
 
     public func validate() throws {
+        _ = try Self.arguments(command)
         let ref = image.trimmingCharacters(in: .whitespaces)
         guard !ref.isEmpty, !ref.hasPrefix("-"), ref.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
               ref.range(of: #"^[A-Za-z0-9][A-Za-z0-9._/:@+-]*$"#, options: .regularExpression) != nil else {
@@ -93,6 +115,7 @@ public struct NewContainer {
         }
         // The image is always last and never starts with "-", so it cannot be read as an option.
         args.append(image.trimmingCharacters(in: .whitespaces))
+        args += (try? Self.arguments(command)) ?? []
         return args
     }
 }

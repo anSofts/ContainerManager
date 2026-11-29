@@ -12,6 +12,12 @@ struct ManagerApp: App {
         // The first scene is the one presented at launch: keep the main window first.
         Window("ContainerManager", id: "main") { Browser().frame(minWidth: 760, minHeight: 470) }
             .commands {
+                CommandGroup(replacing: .newItem) {
+                    Button("Crea container…") { NotificationCenter.default.post(name: .createContainer, object: nil) }
+                        .keyboardShortcut("n")
+                    Button("Aggiungi container da file…") { NotificationCenter.default.post(name: .addContainer, object: nil) }
+                        .keyboardShortcut("o")
+                }
                 CommandMenu("Ambienti") {
                     ForEach(Array(Engine.allCases.enumerated()), id: \.offset) { index, engine in
                         Button(engine.rawValue) { NotificationCenter.default.post(name: .chooseEngine, object: engine) }
@@ -23,7 +29,13 @@ struct ManagerApp: App {
     }
 }
 
-extension Notification.Name { static let chooseEngine = Notification.Name("ChooseContainerManagerEngine") }
+extension Notification.Name {
+    static let chooseEngine = Notification.Name("ChooseContainerManagerEngine")
+    static let createContainer = Notification.Name("ContainerManagerCreate")
+    static let addContainer = Notification.Name("ContainerManagerAdd")
+    /// Files opened from Finder or dropped on the Dock icon; `object` is a URL.
+    static let openFile = Notification.Name("ContainerManagerOpenFile")
+}
 
 struct Browser: View {
     @State private var engine = Engine.docker
@@ -40,6 +52,15 @@ struct Browser: View {
     @State private var namespaceHint = ""
     @State private var namespaceInput = ""
     @State private var creating = false
+    @State private var creatorStart = NewContainer()
+    @State private var creatorNote = ""
+    /// New identity for every opening, so the sheet never reuses an old form.
+    @State private var creatorToken = UUID()
+    @State private var importing: ImportRequest?
+    /// Image loaded by an import, used to open "Nuovo container" once the import sheet closes.
+    @State private var afterImport: LoadedImage?
+    @State private var dropTargeted = false
+    var canAdd: Bool { engine != .kube && !scope.context.isEmpty && error.isEmpty }
     /// ID or name of a container just created, selected once the list shows it.
     @State private var pendingSelection: String?
     var scope: Scope { Scope(engine, context, engine == .kube ? namespace : "") }
@@ -87,14 +108,49 @@ struct Browser: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .chooseEngine)) { if let next = $0.object as? Engine { engine = next } }
         .toolbar {
-            Button { creating = true } label: { Label("Nuovo container", systemImage: "plus") }
-                .keyboardShortcut("n")
-                .help(engine == .kube ? "Per Kubernetes crea le risorse con un manifest." : "Crea un container in " + scope.title)
-                .disabled(engine == .kube || scope.context.isEmpty || !error.isEmpty)
+            Menu {
+                Button("Crea container…") { openCreator() }
+                Button("Aggiungi container da file…") { chooseFile() }
+            } label: { Label("Nuovo container", systemImage: "plus") }
+                .help(engine == .kube ? "Per Kubernetes crea le risorse con un manifest." : "Crea o aggiungi un container in " + scope.title)
+                .disabled(!canAdd)
             Button { if contexts.isEmpty { discovery = UUID() } else { reload = UUID() } } label: { Label("Aggiorna", systemImage: "arrow.clockwise") }.keyboardShortcut("r")
         }
         .sheet(isPresented: $creating) {
-            Creator(scope: scope) { id in pendingSelection = id; reload = UUID() }
+            Creator(scope: scope, note: creatorNote, initial: creatorStart, created: { id in pendingSelection = id; reload = UUID() })
+                .id(creatorToken)
+        }
+        .sheet(item: $importing, onDismiss: {
+            guard let image = afterImport else { return }
+            afterImport = nil
+            openCreator(image: image.reference ?? "",
+                        note: image.needsCommand ? "Il file system importato non ha un comando predefinito: indicane uno, per esempio /bin/sh -c \"sleep infinity\"." : "")
+        }) { request in
+            Importer(request: request, scope: scope) { image in afterImport = image; reload = UUID() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .createContainer)) { _ in if canAdd { openCreator() } }
+        .onReceive(NotificationCenter.default.publisher(for: .addContainer)) { _ in if canAdd { chooseFile() } }
+        .onReceive(NotificationCenter.default.publisher(for: .openFile)) { note in
+            if let url = note.object as? URL { AppDelegate.pendingFile = nil; importing = ImportRequest(url: url) }
+        }
+        .onAppear {
+            if let url = AppDelegate.pendingFile { AppDelegate.pendingFile = nil; importing = ImportRequest(url: url) }
+        }
+        .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
+            guard let provider = providers.first else { return false }
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                if let url { DispatchQueue.main.async { importing = ImportRequest(url: url) } }
+            }
+            return true
+        }
+        .overlay {
+            if dropTargeted {
+                RoundedRectangle(cornerRadius: 14).stroke(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
+                    .background(RoundedRectangle(cornerRadius: 14).fill(Color.accentColor.opacity(0.08)))
+                    .overlay(Label("Rilascia per aggiungere un container in " + scope.title, systemImage: "tray.and.arrow.down")
+                        .font(.title3).padding(14).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10)))
+                    .padding(8).allowsHitTesting(false)
+            }
         }
         .task(id: ListRequest(scope: Scope(engine), reload: discovery)) {
             contexts = []; context = ""; items = []; selection = nil; error = ""
@@ -129,6 +185,18 @@ struct Browser: View {
                 } else if !rows.contains(where: { $0.id == selection }) { selection = rows.first?.id }
             } catch { if !Task.isCancelled { items = []; self.error = error.localizedDescription } }
         }
+    }
+}
+extension Browser {
+    func openCreator(image: String = "", note: String = "") {
+        var start = NewContainer(); start.image = image
+        creatorStart = start; creatorNote = note; creatorToken = UUID(); creating = true
+    }
+    func chooseFile() {
+        let panel = NSOpenPanel()
+        panel.message = "Scegli un archivio di immagine (docker save, OCI) o un file system esportato. Anche .tar.gz, .tar.xz o .zip."
+        panel.canChooseDirectories = false; panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url { importing = ImportRequest(url: url) }
     }
 }
 struct ListRequest: Hashable { let scope: Scope; let reload: UUID }
@@ -301,5 +369,13 @@ struct ToolSettings: View {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) { CLI.stopStreams() }
+    /// Files dropped on the Dock icon or opened with "Apri con".
+    /// A file received before the main window exists (app launched by opening it).
+    static var pendingFile: URL?
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.first(where: \.isFileURL) else { return }
+        AppDelegate.pendingFile = url
+        NotificationCenter.default.post(name: .openFile, object: url)
+    }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }

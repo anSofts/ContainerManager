@@ -5,9 +5,14 @@ import ManagerCore
 /// Sheet that creates a container in the selected Docker context or in Apple Container.
 struct Creator: View {
     let scope: Scope
+    /// Note shown above the form, e.g. after importing a file system without a command.
+    var note = ""
+    /// Values to start from (e.g. the image just imported).
+    var initial = NewContainer()
     let created: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var request = NewContainer()
+    @State private var prepared = false
     @State private var output = ""
     @State private var error = ""
     @State private var work: Task<Void, Never>?
@@ -17,10 +22,12 @@ struct Creator: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Nuovo container").font(.title2)
             Text("Destinazione: " + scope.title).foregroundStyle(.secondary)
+            if !note.isEmpty { Label(note, systemImage: "info.circle").fixedSize(horizontal: false, vertical: true) }
             Form {
                 Section("Immagine") {
                     TextField("Immagine", text: $request.image, prompt: Text("es. nginx:alpine"))
                     TextField("Nome", text: $request.name, prompt: Text("facoltativo"))
+                    TextField("Comando", text: $request.command, prompt: Text("facoltativo, es. /bin/sh -c \"sleep infinity\""))
                 }
                 Section {
                     ForEach($request.ports) { $port in
@@ -87,6 +94,7 @@ struct Creator: View {
         .padding(20)
         .frame(width: 640, height: 620)
         .interactiveDismissDisabled(running)
+        .onAppear { if !prepared { request = initial; prepared = true } }
         .onDisappear { work?.cancel() }
     }
 
