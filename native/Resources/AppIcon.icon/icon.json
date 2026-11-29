@@ -1,0 +1,35 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "extended-srgb:0.04300,0.07000,0.18800,1.00000"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "Artwork",
+      "layers": [
+        {
+          "name": "Artwork",
+          "image-name": "artwork.png",
+          "glass": false
+        }
+      ],
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
