@@ -29,12 +29,12 @@ extension Backend {
                 let bindings = (row["HostConfig"] as? Object)?["PortBindings"] as? [String: [Object]] ?? [:]
                 if bindings.values.joined().contains(where: { $0["HostPort"] as? String == port }) {
                     let name = (row["Name"] as? String ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-                    throw Failure("La porta \(port) è già pubblicata dal container in esecuzione «\(name)». Nessuna modifica applicata.")
+                    throw Failure("La porta \(port) è già pubblicata dal container in esecuzione «\(name)». Nulla è stato modificato.")
                 }
             }
         }
         guard hostPortAvailable(number) else {
-            throw Failure("La porta 127.0.0.1:\(port) è già in uso su questo Mac. Nessuna modifica applicata.")
+            throw Failure("La porta 127.0.0.1:\(port) è già in uso su questo Mac. Nulla è stato modificato.")
         }
     }
 

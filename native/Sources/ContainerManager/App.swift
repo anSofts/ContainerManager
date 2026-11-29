@@ -39,6 +39,9 @@ struct Browser: View {
     @State private var loading = false
     @State private var namespaceHint = ""
     @State private var namespaceInput = ""
+    @State private var creating = false
+    /// ID or name of a container just created, selected once the list shows it.
+    @State private var pendingSelection: String?
     var scope: Scope { Scope(engine, context, engine == .kube ? namespace : "") }
     var body: some View {
         NavigationSplitView {
@@ -83,7 +86,16 @@ struct Browser: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .chooseEngine)) { if let next = $0.object as? Engine { engine = next } }
-        .toolbar { Button { if contexts.isEmpty { discovery = UUID() } else { reload = UUID() } } label: { Label("Aggiorna", systemImage: "arrow.clockwise") }.keyboardShortcut("r") }
+        .toolbar {
+            Button { creating = true } label: { Label("Nuovo container", systemImage: "plus") }
+                .keyboardShortcut("n")
+                .help(engine == .kube ? "Per Kubernetes crea le risorse con un manifest." : "Crea un container in " + scope.title)
+                .disabled(engine == .kube || scope.context.isEmpty || !error.isEmpty)
+            Button { if contexts.isEmpty { discovery = UUID() } else { reload = UUID() } } label: { Label("Aggiorna", systemImage: "arrow.clockwise") }.keyboardShortcut("r")
+        }
+        .sheet(isPresented: $creating) {
+            Creator(scope: scope) { id in pendingSelection = id; reload = UUID() }
+        }
         .task(id: ListRequest(scope: Scope(engine), reload: discovery)) {
             contexts = []; context = ""; items = []; selection = nil; error = ""
             do {
@@ -112,7 +124,9 @@ struct Browser: View {
                 let rows = try await Backend.list(scope)
                 try Task.checkCancellation()
                 items = rows; error = ""
-                if !rows.contains(where: { $0.id == selection }) { selection = rows.first?.id }
+                if let wanted = pendingSelection, let match = rows.first(where: { $0.id.uid == wanted || $0.name == wanted }) {
+                    selection = match.id; pendingSelection = nil
+                } else if !rows.contains(where: { $0.id == selection }) { selection = rows.first?.id }
             } catch { if !Task.isCancelled { items = []; self.error = error.localizedDescription } }
         }
     }
