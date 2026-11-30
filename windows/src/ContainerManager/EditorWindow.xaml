@@ -1,0 +1,86 @@
+<Window x:Class="ContainerManager.EditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Modifica container" Width="600" Height="620" MinWidth="500" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="20,12,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="Modifica container" FontSize="22" FontWeight="SemiBold" />
+            <TextBox x:Name="TargetText" Style="{StaticResource Selectable}" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0" Padding="0,0,8,0">
+            <Grid>
+                <StackPanel x:Name="FormPanel">
+                    <TextBlock Text="Pubblicazione TCP su 127.0.0.1" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="Porta host" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="HostPortBox" AutomationProperties.Name="Porta host" />
+                    <TextBlock Text="Porta container" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="ContainerPortBox" AutomationProperties.Name="Porta container" />
+
+                    <TextBlock Text="Aggiungi o aggiorna una variabile" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="Nome" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="VariableBox" AutomationProperties.Name="Nome variabile" />
+                    <TextBlock Text="Valore" Style="{StaticResource FieldLabel}" />
+                    <PasswordBox x:Name="ValueBox" AutomationProperties.Name="Valore" />
+
+                    <TextBlock Text="Collega un volume esistente" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="Nome volume" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="VolumeBox" AutomationProperties.Name="Nome volume" />
+                    <TextBlock Text="Nuova destinazione (es. /data)" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="DestinationBox" AutomationProperties.Name="Nuova destinazione" />
+                </StackPanel>
+
+                <StackPanel x:Name="PreviewPanel" Visibility="Collapsed">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Differenze" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <ItemsControl x:Name="DifferenceList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Mode=OneWay}" Style="{StaticResource Selectable}" Margin="0,2" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel x:Name="DockerSteps">
+                        <TextBlock Text="Cosa succede" Style="{StaticResource SectionTitle}" Margin="0,4,0,6" />
+                        <TextBlock x:Name="Step1" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <TextBlock x:Name="Step2" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,6"
+                                   Text="• I volumi sono condivisi, non copiati: le scritture future non si annullano con il ripristino. Non avviare insieme copia e backup." />
+                        <TextBlock x:Name="Step4" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,6"
+                                   Text="• La rete bridge può assegnare un nuovo IP. Se un controllo fallisce, copia e snapshot vengono rimossi." />
+                    </StackPanel>
+                    <TextBlock x:Name="PlanOnly" TextWrapping="Wrap" Visibility="Collapsed"
+                               Text="Il piano non modifica lo strato scrivibile, i mount o la configurazione del container." />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Margin="0,8,0,0">
+            <TextBlock x:Name="LimitationText" Style="{StaticResource Secondary}" Visibility="Collapsed" />
+            <TextBox x:Name="MessageText" Style="{StaticResource Selectable}" Margin="0,6,0,0" Visibility="Collapsed" />
+            <TextBox x:Name="ErrorText" Style="{StaticResource ErrorText}" Visibility="Collapsed" />
+        </StackPanel>
+
+        <DockPanel x:Name="Buttons" Grid.Row="3" Margin="0,14,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Left" Content="Chiudi" MinWidth="90" Click="OnClose" IsCancel="True" />
+            <Button x:Name="ApplyButton" DockPanel.Dock="Right" Content="Applica" MinWidth="90" Margin="8,0,0,0" Click="OnApply"
+                    Style="{DynamicResource AccentButtonStyle}" Visibility="Collapsed" />
+            <Button x:Name="BackButton" DockPanel.Dock="Right" Content="Indietro" MinWidth="90" Margin="8,0,0,0" Click="OnBack" Visibility="Collapsed" />
+            <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Salva piano…" Margin="8,0,0,0" Click="OnSavePlan" Visibility="Collapsed" />
+            <Button x:Name="PreviewButton" DockPanel.Dock="Right" Content="Anteprima" MinWidth="90" Click="OnPreview" IsDefault="True"
+                    Style="{DynamicResource AccentButtonStyle}" />
+            <ProgressBar x:Name="Busy" DockPanel.Dock="Right" IsIndeterminate="True" Width="100" Height="4" Margin="0,0,14,0" Visibility="Collapsed" />
+        </DockPanel>
+    </Grid>
+</Window>
