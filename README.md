@@ -8,7 +8,11 @@ App native per gestire container **Docker** e risorse **Kubernetes**, insieme al
 | Windows | [`windows/`](windows/README.md) | WPF, .NET 9 | Docker, Podman, Kubernetes |
 | Linux | [`linux/`](linux/README.md) | GTK4 + libadwaita, .NET 9 | Docker, Podman, Kubernetes |
 
-Le app Windows e Linux condividono la logica in [`core/`](core), testata su entrambi i sistemi. Il branch [`mac-app`](https://github.com/anSofts/ContainerManager/tree/mac-app) conserva l'app macOS alla versione 0.2.0.
+Le app Windows e Linux condividono la logica in [`core/`](core), testata su entrambi i sistemi.
+
+## Download
+
+Ogni piattaforma ha le sue [release](https://github.com/anSofts/ContainerManager/releases), con versioni indipendenti: tag `mac-v…`, `windows-v…` e `linux-v…`. Pubblicare un tag avvia il workflow [`release`](.github/workflows/release.yaml), che esegue i test, compila e allega i file; la versione del tag deve coincidere con quella dei sorgenti (`native/Info.plist` per macOS, `Directory.Build.props` per Windows e Linux).
 
 ## Funzioni
 
