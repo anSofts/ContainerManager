@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <RootNamespace>ContainerManager.Core</RootNamespace>
-    <AssemblyName>ManagerCore</AssemblyName>
-  </PropertyGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="ManagerCore.Tests" />
-  </ItemGroup>
-</Project>

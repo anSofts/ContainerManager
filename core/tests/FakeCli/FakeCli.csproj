@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>fakecli</AssemblyName>
+    <RootNamespace>FakeCli</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- Windows ACL calls are guarded by OperatingSystem.IsWindows() in a local function. -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+</Project>

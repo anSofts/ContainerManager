@@ -17,7 +17,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
 if ($Test) {
-    dotnet test tests\ManagerCore.Tests -c Release
+    dotnet test ..\core\tests\ManagerCore.Tests -c Release
     if ($LASTEXITCODE -ne 0) { throw 'Test non superati.' }
 }
 

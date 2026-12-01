@@ -5,9 +5,10 @@ App native per gestire container **Docker** e risorse **Kubernetes**, insieme al
 | Piattaforma | Cartella | Tecnologia | Motori |
 | --- | --- | --- | --- |
 | macOS | [`native/`](native/README.md) | SwiftUI | Docker, Apple Container, Kubernetes |
-| Windows | `windows/` (branch [`windows-app`](https://github.com/anSofts/ContainerManager/tree/windows-app)) | WPF, .NET 9 | Docker, Podman, Kubernetes |
+| Windows | [`windows/`](windows/README.md) | WPF, .NET 9 | Docker, Podman, Kubernetes |
+| Linux | [`linux/`](linux/README.md) | GTK4 + libadwaita, .NET 9 | Docker, Podman, Kubernetes |
 
-Il branch [`mac-app`](https://github.com/anSofts/ContainerManager/tree/mac-app) conserva l'app macOS alla versione 0.2.0.
+Le app Windows e Linux condividono la logica in [`core/`](core), testata su entrambi i sistemi. Il branch [`mac-app`](https://github.com/anSofts/ContainerManager/tree/mac-app) conserva l'app macOS alla versione 0.2.0.
 
 ## Funzioni
 

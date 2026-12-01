@@ -20,10 +20,9 @@ Struttura:
 
 | Cartella | Contenuto |
 | --- | --- |
-| `src/ManagerCore` | Logica (equivalente di `native/Sources/ManagerCore`): CLI, elenco, log, creazione, modifica, backup, importazione. |
+| `../core/ManagerCore` | Logica condivisa con l'app Linux (equivalente di `native/Sources/ManagerCore`): CLI, elenco, log, creazione, modifica, backup, importazione. |
+| `../core/tests` | Test xUnit (porting di `native/Tests` più i casi di Windows e Linux) e `FakeCli`, finto `docker`/`podman`/`kubectl` pilotato da regole JSON. |
 | `src/ContainerManager` | Interfaccia WPF (equivalente di `native/Sources/ContainerManager`). |
-| `tests/ManagerCore.Tests` | Test xUnit, porting di `native/Tests` più i casi specifici di Windows. |
-| `tests/FakeCli` | Finto `docker`/`podman`/`kubectl` pilotato da regole JSON, usato dai test al posto degli script shell. |
 | `Resources` | Icona `.ico` generata da `native/Resources/AppIcon.png` con `make-icon.ps1`. |
 
 ## Uso
@@ -52,7 +51,7 @@ Su Windows stdout e stderr sono pipe distinte lette in parallelo: l'ID del nuovo
 ## Test
 
 ```powershell
-dotnet test tests\ManagerCore.Tests
+dotnet test ..\core\tests\ManagerCore.Tests
 ```
 
 I test non richiedono motori installati: `FakeCli` registra gli argomenti ricevuti, verifica che il file delle variabili sia privato e che gli archivi arrivino al motore nel formato giusto.

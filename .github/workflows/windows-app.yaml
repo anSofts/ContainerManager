@@ -1,18 +1,20 @@
 # SPDX-License-Identifier: Apache-2.0
-# Builds and tests the native Windows app in windows/.
+# Builds and tests the native Windows app in windows/ with the shared core in core/.
 
 name: windows-app
 
 on:
   push:
     paths:
+      - 'core/**'
       - 'windows/**'
-      - 'native/Resources/AppIcon.png'
+      - 'Directory.Build.props'
       - '.github/workflows/windows-app.yaml'
   pull_request:
     paths:
+      - 'core/**'
       - 'windows/**'
-      - 'native/Resources/AppIcon.png'
+      - 'Directory.Build.props'
       - '.github/workflows/windows-app.yaml'
 
 concurrency:
@@ -36,7 +38,7 @@ jobs:
       - name: .NET SDK
         run: dotnet --list-sdks
       - name: Test
-        run: dotnet test tests/ManagerCore.Tests -c Release
+        run: dotnet test ../core/tests/ManagerCore.Tests -c Release
       - name: Publish
         run: ./build.ps1 -SelfContained
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

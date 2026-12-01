@@ -7,6 +7,16 @@
 *.swp
 *.swo
 
+# .NET (core/, windows/, linux/) and Swift (native/) build outputs
+bin/
+obj/
+build/
+.build/
+.swiftpm/
+.vs/
+TestResults/
+*.user
+
 # Logs and local environment
 *.log
 .env
