@@ -1,0 +1,168 @@
+<UserControl x:Class="ContainerManager.InspectorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <DataTemplate x:Key="Entry">
+            <TextBox Text="{Binding Mode=OneWay}" Style="{StaticResource Selectable}" Margin="0,2" />
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid Margin="24,8,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="ScopeText" Style="{StaticResource Secondary}" />
+        <TextBox x:Name="NameText" Grid.Row="1" Style="{StaticResource Selectable}" FontSize="26" FontWeight="SemiBold" Margin="0,2,0,10" />
+
+        <TabControl x:Name="Tabs" Grid.Row="2" SelectionChanged="OnTabChanged">
+            <!-- Stato -->
+            <TabItem Header="Stato">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,12,0,0">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Tipo" Style="{StaticResource Secondary}" Margin="0,4" />
+                            <TextBox x:Name="KindText" Grid.Column="1" Style="{StaticResource Selectable}" Margin="0,4" />
+                            <TextBlock Grid.Row="1" Text="Stato" Style="{StaticResource Secondary}" Margin="0,4" />
+                            <TextBox x:Name="StateText" Grid.Row="1" Grid.Column="1" Style="{StaticResource Selectable}" Margin="0,4" />
+                            <TextBlock Grid.Row="2" Text="Immagine" Style="{StaticResource Secondary}" Margin="0,4" />
+                            <TextBox x:Name="ImageText" Grid.Row="2" Grid.Column="1" Style="{StaticResource Selectable}" Margin="0,4" />
+                            <TextBlock Grid.Row="3" Text="Identificatore" Style="{StaticResource Secondary}" Margin="0,4" />
+                            <TextBox x:Name="UidText" Grid.Row="3" Grid.Column="1" Style="{StaticResource Selectable}" Margin="0,4"
+                                     FontFamily="{StaticResource MonoFont}" FontSize="12" />
+                        </Grid>
+
+                        <Border x:Name="BackupCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Margin="0,0,8,0"
+                                               Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                                    <TextBlock x:Name="BackupTitle" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <TextBlock x:Name="BackupText" TextWrapping="Wrap" Margin="0,8" />
+                                <Button x:Name="RestoreButton" HorizontalAlignment="Left" Click="OnRestore" />
+                            </StackPanel>
+                        </Border>
+
+                        <WrapPanel x:Name="Actions" Orientation="Horizontal">
+                            <Button x:Name="StartButton" AutomationProperties.Name="Avvia" Margin="0,0,8,8" Click="OnStart">
+                                <StackPanel Style="{StaticResource ButtonContent}">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" Margin="0,0,8,0" />
+                                    <TextBlock Text="Avvia" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="StopButton" AutomationProperties.Name="Ferma" Margin="0,0,8,8" Click="OnStop">
+                                <StackPanel Style="{StaticResource ButtonContent}">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE71A;" Margin="0,0,8,0" />
+                                    <TextBlock Text="Ferma" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="RestartButton" AutomationProperties.Name="Riavvia" Margin="0,0,8,8" Click="OnRestart">
+                                <StackPanel Style="{StaticResource ButtonContent}">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;" Margin="0,0,8,0" />
+                                    <TextBlock Text="Riavvia" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                        <StackPanel x:Name="ScalePanel" Orientation="Horizontal" Visibility="Collapsed">
+                            <TextBlock Text="Repliche" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <TextBox x:Name="ReplicaBox" Width="80" TextChanged="OnReplicaText" AutomationProperties.Name="Repliche" />
+                            <Button x:Name="ScaleButton" Content="Modifica repliche…" Margin="8,0,0,0" Click="OnScale" />
+                        </StackPanel>
+                        <ProgressBar x:Name="Busy" IsIndeterminate="True" Height="4" Width="160" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="Collapsed" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Configurazione -->
+            <TabItem Header="Configurazione">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <ProgressBar x:Name="ConfigBusy" IsIndeterminate="True" Height="4" Width="160" HorizontalAlignment="Left" Visibility="Collapsed" />
+                            <TextBox x:Name="ConfigError" Style="{StaticResource ErrorText}" Visibility="Collapsed" />
+                            <StackPanel x:Name="ConfigPanel" Visibility="Collapsed">
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Text="Porte pubblicate" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                        <ItemsControl x:Name="PortList" ItemTemplate="{StaticResource Entry}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Text="Ambiente" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                        <ItemsControl x:Name="VariableList" ItemTemplate="{StaticResource Entry}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Text="Volumi e mount" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                        <ItemsControl x:Name="MountList" ItemTemplate="{StaticResource Entry}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <Grid x:Name="KubePanel" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Container" Style="{StaticResource Secondary}" Margin="0,4" />
+                                <TextBox x:Name="KubeContainers" Grid.Column="1" Style="{StaticResource Selectable}" Margin="0,4" />
+                                <TextBlock Grid.Row="1" Text="Immagini" Style="{StaticResource Secondary}" Margin="0,4" />
+                                <TextBox x:Name="KubeImages" Grid.Row="1" Grid.Column="1" Style="{StaticResource Selectable}" Margin="0,4" />
+                                <TextBlock x:Name="KubeReplicasLabel" Grid.Row="2" Text="Repliche desiderate" Style="{StaticResource Secondary}" Margin="0,4" />
+                                <TextBox x:Name="KubeReplicas" Grid.Row="2" Grid.Column="1" Style="{StaticResource Selectable}" Margin="0,4" />
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Button x:Name="EditButton" AutomationProperties.Name="Modifica" Grid.Row="1" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OnEdit" Visibility="Collapsed">
+                        <StackPanel Style="{StaticResource ButtonContent}">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE70F;" Margin="0,0,8,0" />
+                            <TextBlock Text="Modifica…" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </TabItem>
+
+            <!-- Log -->
+            <TabItem Header="Log">
+                <DockPanel Margin="0,12,0,0">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock x:Name="ContainerLabel" Text="Container" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox x:Name="ContainerBox" MinWidth="160" Margin="0,0,16,0" SelectionChanged="OnContainerChanged" AutomationProperties.Name="Container" />
+                        <CheckBox x:Name="FollowBox" Content="Segui log" VerticalAlignment="Center" Checked="OnFollow" Unchecked="OnFollow" />
+                    </StackPanel>
+                    <TextBlock x:Name="DeploymentNote" DockPanel.Dock="Top" Style="{StaticResource Caption}" Margin="0,0,0,8" Visibility="Collapsed"
+                               Text="Log di un solo pod del deployment, scelto da kubectl. Per un pod preciso selezionalo nell’elenco." />
+                    <TextBox x:Name="LogError" DockPanel.Dock="Top" Style="{StaticResource ErrorText}" Margin="0,0,0,8" Visibility="Collapsed" />
+                    <TextBox x:Name="LogBox" Style="{StaticResource LogBox}" />
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+
+        <StackPanel Grid.Row="3">
+            <TextBox x:Name="NoticeText" Style="{StaticResource Selectable}" Margin="0,8,0,0" Visibility="Collapsed" />
+            <TextBox x:Name="ErrorText" Style="{StaticResource ErrorText}" Visibility="Collapsed" />
+        </StackPanel>
+    </Grid>
+</UserControl>

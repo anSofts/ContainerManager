@@ -1,0 +1,46 @@
+<Window x:Class="ContainerManager.ImporterWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Aggiungi container" Width="600" Height="460" MinWidth="480" MinHeight="360"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="20,12,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="Aggiungi container" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock x:Name="TargetText" Style="{StaticResource Secondary}" Margin="0,2,0,10" />
+        </StackPanel>
+        <Border Grid.Row="1" Style="{StaticResource Card}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xF012;" Margin="0,0,10,0" />
+                    <TextBlock x:Name="FileText" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel x:Name="Analyzing" Orientation="Horizontal" Margin="0,10,0,0">
+                    <ProgressBar IsIndeterminate="True" Width="80" Height="4" Margin="0,0,10,0" />
+                    <TextBlock Text="Analisi del file…" />
+                </StackPanel>
+                <TextBlock x:Name="SummaryText" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed" />
+                <TextBlock x:Name="NestedText" Style="{StaticResource Caption}" Margin="0,4,0,0" Visibility="Collapsed" />
+                <StackPanel x:Name="ReferencePanel" Visibility="Collapsed">
+                    <TextBlock Text="Nome della nuova immagine" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="ReferenceBox" AutomationProperties.Name="Nome della nuova immagine" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <TextBox x:Name="OutputBox" Grid.Row="2" Style="{StaticResource LogBox}" MinHeight="100" Margin="0,4,0,0" Visibility="Collapsed"
+                 AutomationProperties.Name="Avanzamento dell’importazione" />
+        <TextBox x:Name="ErrorBox" Grid.Row="3" Style="{StaticResource ErrorText}" Visibility="Collapsed" />
+        <DockPanel Grid.Row="4" Margin="0,14,0,0" LastChildFill="False">
+            <Button x:Name="CancelButton" DockPanel.Dock="Left" Content="Annulla" MinWidth="100" Click="OnCancel" IsCancel="True" />
+            <Button x:Name="StartButton" DockPanel.Dock="Right" Content="Importa e continua…" Click="OnStart" IsDefault="True" IsEnabled="False"
+                    Style="{DynamicResource AccentButtonStyle}" />
+            <ProgressBar x:Name="Busy" DockPanel.Dock="Right" IsIndeterminate="True" Width="120" Height="4" Margin="0,0,14,0" Visibility="Collapsed" />
+        </DockPanel>
+    </Grid>
+</Window>

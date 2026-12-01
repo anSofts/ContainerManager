@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: Apache-2.0
+# Builds and tests the native Linux app in linux/ with the shared core in core/.
+
+name: linux-app
+
+on:
+  push:
+    paths:
+      - 'core/**'
+      - 'linux/**'
+      - 'Directory.Build.props'
+      - '.github/workflows/linux-app.yaml'
+  pull_request:
+    paths:
+      - 'core/**'
+      - 'linux/**'
+      - 'Directory.Build.props'
+      - '.github/workflows/linux-app.yaml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test (${{ matrix.runtime }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runtime: linux-x64
+            runner: ubuntu-24.04
+          - runtime: linux-arm64
+            runner: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: System packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libadwaita-1-0 xvfb xz-utils bzip2
+      - name: .NET SDK
+        run: |
+          if ! dotnet --list-sdks 2>/dev/null | grep -q '^9\.'; then
+            curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+            bash "$RUNNER_TEMP/dotnet-install.sh" --channel 9.0 --install-dir "$HOME/.dotnet"
+            echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          fi
+          # The fake engine CLIs of the tests are .NET apphosts: they look for the runtime here.
+          echo "DOTNET_ROOT=$(dirname "$(readlink -f "$(command -v dotnet || echo "$HOME/.dotnet/dotnet")")")" >> "$GITHUB_ENV"
+      - name: Test
+        run: dotnet test ../core/tests/ManagerCore.Tests -c Release
+      - name: Package
+        run: sh build.sh --runtime ${{ matrix.runtime }}
+      - name: Interface self-test
+        # Opens every screen against the runner's real Docker, saves a PNG of each, exits 0 on success.
+        env:
+          CONTAINERMANAGER_SELFTEST: ${{ runner.temp }}/screens
+          GSK_RENDERER: cairo
+        run: xvfb-run -a timeout 120 ./build/containermanager
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ContainerManager-${{ matrix.runtime }}
+          path: linux/build/ContainerManager-*.tar.gz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screens-${{ matrix.runtime }}
+          path: ${{ runner.temp }}/screens/*.png
+          if-no-files-found: warn

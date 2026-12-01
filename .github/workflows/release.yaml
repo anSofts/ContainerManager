@@ -1,0 +1,166 @@
+# SPDX-License-Identifier: Apache-2.0
+# Publishes a GitHub Release for one platform when its tag is pushed:
+#   mac-vX.Y.Z      native/ (SwiftUI)              ContainerManager-X.Y.Z-macos-arm64.zip
+#   windows-vX.Y.Z  windows/ + core/ (WPF)         ContainerManager-X.Y.Z-windows-x64.exe, -arm64.exe
+#   linux-vX.Y.Z    linux/ + core/ (GTK4)          ContainerManager-X.Y.Z-linux-x64.tar.gz, -arm64.tar.gz
+# The version in the tag must match the one in the sources.
+
+name: release
+
+on:
+  push:
+    tags:
+      - 'mac-v*'
+      - 'windows-v*'
+      - 'linux-v*'
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    if: startsWith(github.ref_name, 'mac-v')
+    name: macOS
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Version
+        id: version
+        run: |
+          tag="${GITHUB_REF_NAME#mac-v}"
+          source=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist)
+          test "$tag" = "$source" || { echo "Il tag ($tag) non corrisponde a Info.plist ($source)"; exit 1; }
+          echo "value=$tag" >> "$GITHUB_OUTPUT"
+      - name: Test and build
+        run: ./build.sh --test
+      - name: Package
+        run: ditto -c -k --keepParent build/ContainerManager.app "ContainerManager-${{ steps.version.outputs.value }}-macos-arm64.zip"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "ContainerManager ${{ steps.version.outputs.value }} per macOS" \
+            --notes-file ../.github/release/mac.md \
+            "ContainerManager-${{ steps.version.outputs.value }}-macos-arm64.zip"
+
+  windows:
+    if: startsWith(github.ref_name, 'windows-v')
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Version
+        id: version
+        run: |
+          $tag = $env:GITHUB_REF_NAME -replace '^windows-v', ''
+          $source = ([xml](Get-Content ../Directory.Build.props)).Project.PropertyGroup.Version
+          if ($tag -ne $source) { throw "Il tag ($tag) non corrisponde a Directory.Build.props ($source)" }
+          "value=$tag" >> $env:GITHUB_OUTPUT
+      - name: Test
+        run: dotnet test ../core/tests/ManagerCore.Tests -c Release
+      - name: Build
+        run: |
+          $version = '${{ steps.version.outputs.value }}'
+          New-Item -ItemType Directory -Force ../dist | Out-Null
+          foreach ($runtime in 'win-x64', 'win-arm64') {
+            ./build.ps1 -SelfContained -Runtime $runtime
+            $arch = $runtime -replace '^win-', ''
+            Copy-Item build/ContainerManager.exe "../dist/ContainerManager-$version-windows-$arch.exe"
+          }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME --verify-tag `
+            --title "ContainerManager ${{ steps.version.outputs.value }} per Windows" `
+            --notes-file ../.github/release/windows.md `
+            (Get-ChildItem ../dist/*.exe).FullName
+
+  linux-build:
+    if: startsWith(github.ref_name, 'linux-v')
+    name: Linux (${{ matrix.runtime }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - runtime: linux-x64
+            runner: ubuntu-24.04
+          - runtime: linux-arm64
+            runner: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Version
+        run: |
+          tag="${GITHUB_REF_NAME#linux-v}"
+          source=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' ../Directory.Build.props)
+          test "$tag" = "$source" || { echo "Il tag ($tag) non corrisponde a Directory.Build.props ($source)"; exit 1; }
+      - name: System packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends libadwaita-1-0 xvfb xz-utils bzip2
+      - name: .NET SDK
+        run: |
+          if ! dotnet --list-sdks 2>/dev/null | grep -q '^9\.'; then
+            curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+            bash "$RUNNER_TEMP/dotnet-install.sh" --channel 9.0 --install-dir "$HOME/.dotnet"
+            echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          fi
+          echo "DOTNET_ROOT=$(dirname "$(readlink -f "$(command -v dotnet || echo "$HOME/.dotnet/dotnet")")")" >> "$GITHUB_ENV"
+      - name: Test and package
+        run: sh build.sh --test --runtime ${{ matrix.runtime }}
+      - name: Interface self-test
+        env:
+          CONTAINERMANAGER_SELFTEST: ${{ runner.temp }}/screens
+          GSK_RENDERER: cairo
+        run: xvfb-run -a timeout 120 ./build/containermanager
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.runtime }}
+          path: linux/build/ContainerManager-*.tar.gz
+          if-no-files-found: error
+
+  linux:
+    needs: linux-build
+    name: Linux release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#linux-v}"
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "ContainerManager $version per Linux" \
+            --notes-file .github/release/linux.md \
+            dist/*.tar.gz

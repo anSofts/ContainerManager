@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=ContainerManager
+GenericName=Gestione container
+Comment=Gestisci container Docker e Podman e risorse Kubernetes
+Exec=containermanager %f
+Icon=it.ansofts.ContainerManager
+Terminal=false
+StartupNotify=true
+StartupWMClass=it.ansofts.ContainerManager
+Categories=Development;System;Utility;GTK;
+Keywords=docker;podman;kubernetes;kubectl;container;
+MimeType=application/x-tar;application/x-compressed-tar;application/x-bzip-compressed-tar;application/x-xz-compressed-tar;application/zip;

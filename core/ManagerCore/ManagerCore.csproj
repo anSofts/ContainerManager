@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Cross-platform: Windows-only and Unix-only code is guarded with OperatingSystem checks. -->
+    <TargetFramework>net9.0</TargetFramework>
+    <RootNamespace>ContainerManager.Core</RootNamespace>
+    <AssemblyName>ManagerCore</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ManagerCore.Tests" />
+  </ItemGroup>
+</Project>

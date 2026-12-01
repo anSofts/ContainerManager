@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>ContainerManager</RootNamespace>
+    <AssemblyName>ContainerManager</AssemblyName>
+    <ApplicationIcon>..\..\Resources\AppIcon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- ThemeMode (Fluent, Mica, light/dark from Windows) is marked experimental in .NET 9. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="..\..\Resources\AppIcon.ico" Link="AppIcon.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WPF projects leave these out of the implicit usings. -->
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\core\ManagerCore\ManagerCore.csproj" />
+  </ItemGroup>
+</Project>

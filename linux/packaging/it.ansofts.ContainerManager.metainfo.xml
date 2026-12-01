@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>it.ansofts.ContainerManager</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <name>ContainerManager</name>
+  <summary>Gestisci container Docker e Podman e risorse Kubernetes</summary>
+  <developer id="it.ansofts">
+    <name>anSofts</name>
+  </developer>
+  <description>
+    <p>
+      App nativa GNOME per elencare, avviare, fermare e configurare container Docker e Podman
+      e i pod e deployment di Kubernetes. Usa le CLI ufficiali dei motori, senza servizi residenti.
+    </p>
+    <ul>
+      <li>Log in streaming con le righe sensibili mascherate</li>
+      <li>Creazione di container con variabili passate tramite file privato</li>
+      <li>Aggiunta di container da archivi di immagine o file system esportati</li>
+      <li>Modifica dei container Docker con backup ripristinabile</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">it.ansofts.ContainerManager.desktop</launchable>
+  <url type="homepage">https://github.com/anSofts/ContainerManager</url>
+  <content_rating type="oars-1.1" />
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <releases>
+    <release version="0.1.0" date="2026-12-01" />
+  </releases>
+</component>
