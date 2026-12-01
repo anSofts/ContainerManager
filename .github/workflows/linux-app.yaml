@@ -10,12 +10,8 @@ on:
       - 'linux/**'
       - 'Directory.Build.props'
       - '.github/workflows/linux-app.yaml'
+  # Every pull request runs it: the check is required to merge into main.
   pull_request:
-    paths:
-      - 'core/**'
-      - 'linux/**'
-      - 'Directory.Build.props'
-      - '.github/workflows/linux-app.yaml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}

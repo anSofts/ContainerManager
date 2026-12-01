@@ -10,12 +10,8 @@ on:
       - 'windows/**'
       - 'Directory.Build.props'
       - '.github/workflows/windows-app.yaml'
+  # Every pull request runs it: the check is required to merge into main.
   pull_request:
-    paths:
-      - 'core/**'
-      - 'windows/**'
-      - 'Directory.Build.props'
-      - '.github/workflows/windows-app.yaml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
@@ -26,7 +22,7 @@ permissions:
 
 jobs:
   build:
-    name: Build and test
+    name: Build and test (windows)
     runs-on: windows-2025
     timeout-minutes: 20
     defaults:
