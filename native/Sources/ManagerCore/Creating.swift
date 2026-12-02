@@ -33,7 +33,7 @@ public struct NewContainer {
                 if started { args.append(current); current = ""; started = false }
             } else { current.append(char); started = true }
         }
-        guard quote == nil, !escaping else { throw Failure("Comando non valido: virgolette non chiuse.") }
+        guard quote == nil, !escaping else { throw Failure("Invalid command: unclosed quotes.") }
         if started { args.append(current) }
         return args
     }
@@ -46,41 +46,41 @@ public struct NewContainer {
         let ref = image.trimmingCharacters(in: .whitespaces)
         guard !ref.isEmpty, !ref.hasPrefix("-"), ref.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
               ref.range(of: #"^[A-Za-z0-9][A-Za-z0-9._/:@+-]*$"#, options: .regularExpression) != nil else {
-            throw Failure("Indica un’immagine valida, per esempio nginx:alpine.")
+            throw Failure("Enter a valid image, for example nginx:alpine.")
         }
         if !name.isEmpty, name.range(of: #"^[a-zA-Z0-9][a-zA-Z0-9_.-]*$"#, options: .regularExpression) == nil {
-            throw Failure("Il nome può contenere lettere, cifre, punto, trattino e trattino basso.")
+            throw Failure("The name can contain letters, digits, dots, hyphens and underscores.")
         }
         var hostPorts = Set<String>()
         for port in ports where !(port.host.isEmpty && port.container.isEmpty) {
             guard UInt16(port.host).map({ $0 > 0 }) == true, UInt16(port.container).map({ $0 > 0 }) == true else {
-                throw Failure("Le porte devono essere comprese tra 1 e 65535.")
+                throw Failure("Ports must be between 1 and 65535.")
             }
-            guard hostPorts.insert(port.host + (port.udp ? "/udp" : "/tcp")).inserted else { throw Failure("La porta host \(port.host) è indicata due volte.") }
+            guard hostPorts.insert(port.host + (port.udp ? "/udp" : "/tcp")).inserted else { throw Failure("Host port \(port.host) is listed twice.") }
         }
         var names = Set<String>()
         for variable in variables where !(variable.name.isEmpty && variable.value.isEmpty) {
             guard variable.name.range(of: "^[A-Za-z_][A-Za-z0-9_]*$", options: .regularExpression) != nil,
                   !variable.value.contains("\n"), !variable.value.contains("\0") else {
-                throw Failure("Variabile «\(variable.name)» non valida: nome alfanumerico, valore su una sola riga.")
+                throw Failure("Invalid variable “\(variable.name)”: alphanumeric name, value on a single line.")
             }
-            guard names.insert(variable.name).inserted else { throw Failure("La variabile \(variable.name) è indicata due volte.") }
+            guard names.insert(variable.name).inserted else { throw Failure("Variable \(variable.name) is listed twice.") }
         }
         for volume in volumes where !(volume.source.isEmpty && volume.target.isEmpty) {
             let named = volume.source.range(of: "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$", options: .regularExpression) != nil
             let bind = volume.source.hasPrefix("/")
             guard named || bind, !volume.source.contains(","), !volume.source.contains("\n") else {
-                throw Failure("Sorgente del volume non valida: un nome di volume o un percorso assoluto del Mac.")
+                throw Failure("Invalid volume source: a volume name or an absolute path on this Mac.")
             }
             if bind {
                 var directory: ObjCBool = false
                 guard FileManager.default.fileExists(atPath: volume.source, isDirectory: &directory) else {
-                    throw Failure("La cartella \(volume.source) non esiste su questo Mac.")
+                    throw Failure("The folder \(volume.source) does not exist on this Mac.")
                 }
             }
             guard volume.target.hasPrefix("/"), volume.target != "/", !volume.target.contains(","), !volume.target.contains(":"),
                   !volume.target.split(separator: "/").contains("..") else {
-                throw Failure("La destinazione del volume deve essere un percorso assoluto nel container.")
+                throw Failure("The volume destination must be an absolute path in the container.")
             }
         }
     }
@@ -124,7 +124,7 @@ extension Backend {
     /// Creates (and optionally starts) a container. Image download progress and engine
     /// output stream to `progress`. Returns the container ID printed by the engine.
     public static func create(_ request: NewContainer, in scope: Scope, progress: @escaping (String) -> Void) async throws -> String {
-        guard scope.engine != .kube else { throw Failure("Per Kubernetes crea le risorse con un manifest.") }
+        guard scope.engine != .kube else { throw Failure("For Kubernetes, create resources with a manifest.") }
         try request.validate()
         let docker = scope.engine == .docker
         let prefix = docker ? ["--context", scope.context] : []
@@ -133,12 +133,12 @@ extension Backend {
         for port in request.activePorts {
             if docker { try await ensurePortFree(port.host, context: scope.context, excluding: "") }
             else if !hostPortAvailable(UInt16(port.host) ?? 0) {
-                throw Failure("La porta 127.0.0.1:\(port.host) è già in uso su questo Mac. Nulla è stato modificato.")
+                throw Failure("Port 127.0.0.1:\(port.host) is already in use on this Mac. Nothing was changed.")
             }
         }
         if !docker, !request.activeVariables.isEmpty {
             let help = String(decoding: try await CLI.run("container", ["create", "--help"]), as: UTF8.self)
-            guard help.contains("--env-file") else { throw Failure("Questa versione di Apple Container non supporta --env-file.") }
+            guard help.contains("--env-file") else { throw Failure("This version of Apple Container does not support --env-file.") }
         }
 
         var envPath: String?
@@ -147,7 +147,7 @@ extension Backend {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
             let file = dir.appendingPathComponent("env")
             guard FileManager.default.createFile(atPath: file.path, contents: Data(request.envFile.utf8), attributes: [.posixPermissions: 0o600]) else {
-                throw Failure("Impossibile preparare le variabili d’ambiente.")
+                throw Failure("Cannot prepare the environment variables.")
             }
             envPath = file.path
         }
@@ -157,17 +157,17 @@ extension Backend {
         // minutes. The last line printed is the new container's ID.
         let lines = LogBuffer(capacity: 16_384)
         let secrets = request.activeVariables.map(\.value).filter { $0.count >= 4 }
-        progress("Creazione da " + request.image + "…\n")
+        progress(String(localized: "Creating from \(request.image)…") + "\n")
         _ = try await CLI.run(scope.engine.command, prefix + request.createArguments(engine: scope.engine, envFile: envPath),
                               timeout: 1800, secrets: secrets) { chunk in lines.append(chunk); progress(chunk) }
         guard let id = createdID(lines.snapshot(), engine: scope.engine, name: request.name) else {
-            throw Failure("Il motore non ha restituito l’identificativo del nuovo container. Aggiorna l’elenco per verificarlo.")
+            throw Failure("The engine did not return the new container’s ID. Refresh the list to check.")
         }
         if request.start {
-            progress("Avvio…\n")
+            progress(String(localized: "Starting…") + "\n")
             _ = try await CLI.run(scope.engine.command, prefix + ["start", id], timeout: 120)
         }
-        progress("Fatto.\n")
+        progress(String(localized: "Done.") + "\n")
         return id
     }
 

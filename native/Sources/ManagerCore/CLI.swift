@@ -3,7 +3,10 @@ import Darwin
 
 public struct Failure: LocalizedError {
     public let message: String
-    public init(_ message: String) { self.message = message }
+    /// Localized message: literals are looked up in Localizable.strings of the app.
+    public init(_ message: String.LocalizationValue) { self.message = String(localized: message) }
+    /// Text already in the user's language, or from an engine.
+    public init(verbatim message: String) { self.message = message }
     public var errorDescription: String? { message }
 }
 
@@ -37,11 +40,11 @@ public enum CLI {
     public static func executable(_ name: String) throws -> URL {
         // System tools (curl, tar) are called by absolute path and never looked up.
         if name.hasPrefix("/usr/bin/") {
-            guard FileManager.default.isExecutableFile(atPath: name) else { throw Failure("Programma di sistema mancante: " + name) }
+            guard FileManager.default.isExecutableFile(atPath: name) else { throw Failure("System program missing: \(name)") }
             return URL(fileURLWithPath: name)
         }
         if let custom = UserDefaults.standard.string(forKey: "executable." + name), !custom.isEmpty {
-            guard custom.hasPrefix("/"), FileManager.default.isExecutableFile(atPath: custom) else { throw Failure("Percorso configurato non eseguibile: " + name) }
+            guard custom.hasPrefix("/"), FileManager.default.isExecutableFile(atPath: custom) else { throw Failure("The configured path is not executable: \(name)") }
             return URL(fileURLWithPath: custom)
         }
         let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
@@ -50,14 +53,14 @@ public enum CLI {
             let url = URL(fileURLWithPath: dir).appendingPathComponent(name)
             if FileManager.default.isExecutableFile(atPath: url.path) { return url }
         }
-        throw Failure("Programma mancante: " + name + ". Controllati PATH e percorsi standard macOS.")
+        throw Failure("Program not found: \(name). Checked PATH and the standard macOS locations.")
     }
 
     public static func redact(_ text: String) -> String {
         text.components(separatedBy: "\n").map { line in
             let patterns = ["(?i)pass(word|wd)?|secret|token|api.?key|authorization|credential|private.?key|bearer |cookie", "://[^ /]+:[^ /]+@", "gh[pousr]_[A-Za-z0-9]+|AKIA[A-Z0-9]{16}|eyJ[A-Za-z0-9_-]+\\."]
             return patterns.contains { line.range(of: $0, options: .regularExpression) != nil }
-                ? "[riga riservata]" : line
+                ? String(localized: "[line hidden]") : line
         }.joined(separator: "\n")
     }
 
@@ -93,20 +96,20 @@ public enum CLI {
                 let line = String(decoding: pending, as: UTF8.self)
                 if line.contains("-----BEGIN "), line.contains("PRIVATE KEY-----") { inPrivateKey = true }
                 defer { if line.contains("-----END "), line.contains("PRIVATE KEY-----") { inPrivateKey = false } }
-                if dropping { return "[riga lunga omessa]" }
+                if dropping { return String(localized: "[long line omitted]") }
                 // Internal parsing (e.g. archive listings) is never displayed and must see real names.
                 guard redacting else { return line }
-                if inPrivateKey || secrets.contains(where: { !($0.isEmpty) && line.contains($0) }) { return "[riga riservata]" }
+                if inPrivateKey || secrets.contains(where: { !($0.isEmpty) && line.contains($0) }) { return String(localized: "[line hidden]") }
                 return redact(line)
             }
             var bytes = [UInt8](repeating: 0, count: 8192)
             let start = ProcessInfo.processInfo.systemUptime
             while descriptors.contains(where: { $0.fd >= 0 }) || child.isRunning {
                 try Task.checkCancellation()
-                if ProcessInfo.processInfo.systemUptime - start > timeout { throw Failure("Tempo scaduto: " + name) }
+                if ProcessInfo.processInfo.systemUptime - start > timeout { throw Failure("Timed out: \(name)") }
                 let count = nfds_t(descriptors.count)
                 let ready = poll(&descriptors, count, 100)
-                if ready < 0 && errno != EINTR { throw Failure("Errore durante la lettura di " + name) }
+                if ready < 0 && errno != EINTR { throw Failure("Error while reading \(name)") }
                 for i in descriptors.indices where descriptors[i].revents != 0 {
                     let n = read(descriptors[i].fd, &bytes, bytes.count)
                     if n <= 0 { descriptors[i].fd = -1; continue }
@@ -124,7 +127,7 @@ public enum CLI {
                         buffers[1].append(contentsOf: bytes.prefix(n))
                         if buffers[1].count > 4096 { buffers[1] = Data(buffers[1].suffix(4096)) }
                     } else {
-                        guard buffers[i].count + n <= 8 * 1024 * 1024 else { throw Failure("Risposta troppo grande: restringere la selezione.") }
+                        guard buffers[i].count + n <= 8 * 1024 * 1024 else { throw Failure("Response too large: narrow the selection.") }
                         buffers[i].append(contentsOf: bytes.prefix(n))
                     }
                 }
@@ -136,15 +139,15 @@ public enum CLI {
                     : String(String(decoding: buffers[1], as: UTF8.self).split(separator: "\n").last ?? "")
                 let lower = raw.lowercased()
                 if ["permission denied", "forbidden", "unauthorized", "access denied"].contains(where: lower.contains) {
-                    throw Failure("Accesso negato da " + name + ". Verifica permessi e credenziali.")
+                    throw Failure("Access denied by \(name). Check permissions and credentials.")
                 }
                 if ["cannot connect", "connection refused", "daemon is not running", "service is not running", "apiserver is not running", "is the docker daemon running", "xpc connection error", "ensure container system service"].contains(where: lower.contains) {
-                    throw Failure("Motore o endpoint " + name + " non raggiungibile. Verifica che sia avviato.")
+                    throw Failure("Engine or endpoint \(name) unreachable. Check that it is running.")
                 }
                 if ["unable to connect to the server", "no such host", "i/o timeout", "tls handshake timeout", "context deadline exceeded", "client.timeout exceeded", "request timeout"].contains(where: lower.contains) {
-                    throw Failure("Cluster o endpoint di " + name + " non raggiungibile: controlla rete, VPN e contesto selezionato.")
+                    throw Failure("Cluster or endpoint of \(name) unreachable: check the network, VPN and the selected context.")
                 }
-                throw Failure(name + " (uscita " + String(child.terminationStatus) + ") " + redact(raw))
+                throw Failure("\(name) (exit \(String(child.terminationStatus))) \(redact(raw))")
             }
             return buffers[0]
         }

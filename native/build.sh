@@ -41,6 +41,10 @@ rm -rf "$APP"
 mkdir -p "$dest/MacOS" "$dest/Resources"
 cp "$BIN" "$dest/MacOS/"
 cp Info.plist "$dest/"
+# Translations: English is the development language, the other languages are .lproj folders.
+for lproj in Resources/*.lproj; do
+    [[ -d "$lproj" ]] && cp -R "$lproj" "$dest/Resources/"
+done
 
 if [[ -d Resources/AppIcon.iconset ]]; then
     iconutil -c icns Resources/AppIcon.iconset -o "$dest/Resources/AppIcon.icns"

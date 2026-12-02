@@ -77,7 +77,7 @@ final class ImportTests: XCTestCase {
 
     func testHelpers() throws {
         XCTAssertEqual(Backend.suggestedReference(for: URL(fileURLWithPath: "/x/My App.tar.gz")), "cm-import/my-app:latest")
-        XCTAssertEqual(Backend.suggestedReference(for: URL(fileURLWithPath: "/x/.zip")), "cm-import/immagine:latest")
+        XCTAssertEqual(Backend.suggestedReference(for: URL(fileURLWithPath: "/x/.zip")), "cm-import/image:latest")
         XCTAssertEqual(Backend.loadedReference("abc: Loading layer\nLoaded image: demo:1\n"), "demo:1")
         XCTAssertEqual(Backend.loadedReference("Loaded image ID: sha256:0123\n"), "sha256:0123")
         XCTAssertNil(Backend.loadedReference("nothing here"))
@@ -120,7 +120,7 @@ final class ImportTests: XCTestCase {
         let progress = LogBuffer()
         let loaded = try await Backend.performImport(zipPlan, into: Scope(.docker, "lab"), reference: "", progress: progress.append)
         XCTAssertEqual(loaded, LoadedImage(reference: "demo:1", needsCommand: false))
-        XCTAssertTrue(progress.snapshot().contains("Conversione in archivio tar"))
+        XCTAssertTrue(progress.snapshot().contains("Converting to a tar archive"))
         let gz = try archive(tree, "image.tar.gz", ["-czf"])
         _ = try await Backend.performImport(try await Backend.analyzeImport(gz), into: Scope(.docker, "lab"), reference: "", progress: { _ in })
         let calls = try String(contentsOf: log, encoding: .utf8).split(separator: "\n").map(String.init)
@@ -140,7 +140,7 @@ final class ImportTests: XCTestCase {
         let plan = try await Backend.analyzeImport(try archive(rootfs, "fs.tgz", ["-czf"]))
         let image = try await Backend.performImport(plan, into: Scope(.docker, "lab"), reference: "cm-import/fs:latest", progress: { _ in })
         XCTAssertEqual(image, LoadedImage(reference: "cm-import/fs:latest", needsCommand: true))
-        XCTAssertTrue(try String(contentsOf: log, encoding: .utf8).contains("import --message Importata da ContainerManager"))
+        XCTAssertTrue(try String(contentsOf: log, encoding: .utf8).contains("import --message Imported by ContainerManager"))
         do { _ = try await Backend.performImport(plan, into: Scope(.docker, "lab"), reference: "Bad Name", progress: { _ in }); XCTFail() } catch {}
         do { _ = try await Backend.performImport(plan, into: Scope(.apple, "Locale"), reference: "x", progress: { _ in }); XCTFail() } catch {}
         do { _ = try await Backend.performImport(plan, into: Scope(.kube, "c", "n"), reference: "x", progress: { _ in }); XCTFail() } catch {}

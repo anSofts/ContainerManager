@@ -34,7 +34,7 @@ import ManagerCore
 
 extension Checks {
     static func expect(_ condition: Bool, _ message: String) throws {
-        if !condition { throw Failure(message) }
+        if !condition { throw Failure(verbatim: message) }
     }
     static func independent() throws {
         let buffer = LogBuffer()

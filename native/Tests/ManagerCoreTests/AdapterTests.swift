@@ -69,7 +69,7 @@ final class AdapterTests: XCTestCase {
         try await Backend.act("restart",running)
         let output = LogBuffer()
         try await Backend.logs(running,container:"",receive:output.append)
-        XCTAssertEqual(output.snapshot(),"normal\n[riga riservata]\n")
+        XCTAssertEqual(output.snapshot(),"normal\n[line hidden]\n")
         let config = try await Backend.configuration(running)
         XCTAssertNotNil(config.limitation)
         var change = Change(); change.variable = "PASSWORD"; change.value = "new"
