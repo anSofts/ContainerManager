@@ -5,7 +5,7 @@ import ManagerCore
 struct ImportRequest: Identifiable { let id = UUID(); let url: URL }
 
 /// Sheet that turns an image archive or an exported file system into an image of the
-/// selected engine, then hands it to the "Nuovo container" sheet.
+/// selected engine, then hands it to the "New container" sheet.
 struct Importer: View {
     let request: ImportRequest
     let scope: Scope
@@ -19,33 +19,33 @@ struct Importer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Aggiungi container").font(.title2)
-            Text("Destinazione: " + scope.title).foregroundStyle(.secondary)
+            Text("Add container").font(.title2)
+            Text("Destination: \(scope.title)").foregroundStyle(.secondary)
             GroupBox {
                 VStack(alignment: .leading, spacing: 8) {
                     Label(request.url.lastPathComponent, systemImage: "doc.zipper").font(.headline)
                     if let plan {
                         Text(plan.summary).fixedSize(horizontal: false, vertical: true)
-                        if let nested = plan.nested { Text("Archivio interno: " + nested).font(.caption).foregroundStyle(.secondary) }
+                        if let nested = plan.nested { Text("Inner archive: \(nested)").font(.caption).foregroundStyle(.secondary) }
                         if plan.kind == .filesystem {
-                            TextField("Nome della nuova immagine", text: $reference)
+                            TextField("Name of the new image", text: $reference)
                         }
                     } else if error.isEmpty {
-                        HStack { ProgressView().controlSize(.small); Text("Analisi del file…") }
+                        HStack { ProgressView().controlSize(.small); Text("Analysing the file…") }
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             if !output.isEmpty {
-                LogTextView(text: output).frame(minHeight: 120).accessibilityLabel("Avanzamento dell’importazione")
+                LogTextView(text: output).frame(minHeight: 120).accessibilityLabel("Import progress")
             } else { Spacer() }
             if !error.isEmpty { Text(error).foregroundStyle(.red).textSelection(.enabled) }
             HStack {
-                Button(work != nil ? "Interrompi" : "Annulla") {
+                Button(work != nil ? "Interrupt" : "Cancel") {
                     if let work { work.cancel() } else { dismiss() }
                 }.keyboardShortcut(.cancelAction)
                 Spacer()
                 if work != nil { ProgressView().controlSize(.small) }
-                Button(plan?.kind == .image ? "Carica e continua…" : "Importa e continua…") { start() }
+                Button(plan?.kind == .image ? "Load and continue…" : "Import and continue…") { start() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(plan == nil || plan?.kind == .compose || work != nil)
             }
@@ -60,11 +60,11 @@ struct Importer: View {
                 plan = result
                 reference = Backend.suggestedReference(for: request.url)
                 if result.kind == .compose {
-                    error = "I progetti Compose non sono ancora supportati: avviali con «docker compose up -d» nella loro cartella."
+                    error = String(localized: "Compose projects are not supported yet: start them with “docker compose up -d” in their folder.")
                 } else if scope.engine == .kube {
-                    error = "Seleziona Docker o Apple Container: Kubernetes prende le immagini da un registro."
+                    error = String(localized: "Select Docker or Apple Container: Kubernetes takes images from a registry.")
                 } else if result.kind == .filesystem && scope.engine == .apple {
-                    error = "Apple Container non importa file system esportati: usa un archivio di immagine OCI."
+                    error = String(localized: "Apple Container does not import exported file systems: use an OCI image archive.")
                 }
             } catch { self.error = error.localizedDescription }
         }
@@ -88,7 +88,7 @@ struct Importer: View {
                 loaded(image)
                 dismiss()
             } catch {
-                self.error = Task.isCancelled ? "Interrotto. L’immagine potrebbe essere stata caricata solo in parte." : error.localizedDescription
+                self.error = Task.isCancelled ? String(localized: "Stopped. The image may have been loaded only in part.") : error.localizedDescription
             }
         }
     }

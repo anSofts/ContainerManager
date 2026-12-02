@@ -17,25 +17,25 @@ public struct Change {
     public var empty: Bool { [hostPort,containerPort,variable,value,volume,destination].allSatisfy(\.isEmpty) }
     public func validate() throws {
         if !hostPort.isEmpty || !containerPort.isEmpty {
-            guard UInt16(hostPort).map({ $0 > 0 }) == true, UInt16(containerPort).map({ $0 > 0 }) == true else { throw Failure("Le porte devono essere comprese tra 1 e 65535.") }
+            guard UInt16(hostPort).map({ $0 > 0 }) == true, UInt16(containerPort).map({ $0 > 0 }) == true else { throw Failure("Ports must be between 1 and 65535.") }
         }
         if !variable.isEmpty || !value.isEmpty {
-            guard variable.range(of: "^[A-Za-z_][A-Za-z0-9_]*$", options: .regularExpression) != nil, !value.contains("\0") else { throw Failure("Nome o valore della variabile non valido.") }
+            guard variable.range(of: "^[A-Za-z_][A-Za-z0-9_]*$", options: .regularExpression) != nil, !value.contains("\0") else { throw Failure("Invalid variable name or value.") }
         }
         if !volume.isEmpty || !destination.isEmpty {
             guard volume.range(of: "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$", options: .regularExpression) != nil,
-                  destination.hasPrefix("/"), destination != "/", !destination.contains(":"), !destination.split(separator: "/").contains("..") else { throw Failure("Indica un volume nominato e un percorso assoluto nel container.") }
+                  destination.hasPrefix("/"), destination != "/", !destination.contains(":"), !destination.split(separator: "/").contains("..") else { throw Failure("Enter a named volume and an absolute path in the container.") }
         }
-        if empty { throw Failure("Nessuna modifica proposta.") }
+        if empty { throw Failure("No change proposed.") }
     }
     public func differences(_ config: Configuration) -> [String] {
         var rows: [String] = []
         if !hostPort.isEmpty {
             let previous = config.ports.filter { $0.hasSuffix(" → "+containerPort+"/tcp") }
-            rows.append((previous.isEmpty ? "Nessuna porta pubblicata" : previous.joined(separator: ", ")) + " → 127.0.0.1:"+hostPort+" → "+containerPort+"/tcp")
+            rows.append((previous.isEmpty ? String(localized: "No published port") : previous.joined(separator: ", ")) + " → 127.0.0.1:"+hostPort+" → "+containerPort+"/tcp")
         }
-        if !variable.isEmpty { rows.append(variable + (config.variables.contains(variable) ? ": •••• → nuovo valore ••••" : ": assente → ••••")) }
-        if !volume.isEmpty { rows.append("Aggiungi volume "+volume+" → "+destination+" (lettura/scrittura)") }
+        if !variable.isEmpty { rows.append(config.variables.contains(variable) ? String(localized: "\(variable): •••• → new value ••••") : String(localized: "\(variable): absent → ••••")) }
+        if !volume.isEmpty { rows.append(String(localized: "Add volume \(volume) → \(destination) (read/write)")) }
         return rows
     }
 }
@@ -43,12 +43,12 @@ public struct Change {
 extension Backend {
     public static func configuration(_ item: Resource) async throws -> Configuration {
         let docker = item.id.scope.engine == .docker
-        guard docker || item.id.scope.engine == .apple else { throw Failure("Configurazione governata da Kubernetes.") }
+        guard docker || item.id.scope.engine == .apple else { throw Failure("Configuration managed by Kubernetes.") }
         let args = docker ? ["--context", item.id.scope.context, "inspect", "--type", "container",item.id.uid] : ["inspect",item.name]
         let data = try await CLI.run(item.id.scope.engine.command, args)
-        guard let raw = try objects(data).first else { throw Failure("Configurazione assente.") }
+        guard let raw = try objects(data).first else { throw Failure("Configuration missing.") }
         if !docker {
-            guard try appleRows(data,item.id.scope).first?.id == item.id else { throw Failure("Container Apple sostituito.") }
+            guard try appleRows(data,item.id.scope).first?.id == item.id else { throw Failure("Apple container replaced.") }
             let config = raw["configuration"] as? Object ?? [:]
             let process = config["initProcess"] as? Object ?? [:]
             let env = process["environment"] as? [String] ?? []
@@ -57,10 +57,10 @@ extension Backend {
             }
             let mounts = (config["mounts"] as? [Object] ?? []).map { "\($0["source"] ?? "?") → \($0["destination"] ?? "?")" }
             return Configuration(raw: raw, ports: ports, variables: keys(env), mounts: mounts,
-                                 limitation: owner(config) ?? "Apple Container: rinomina e ripristino atomico di configurazione e strato scrivibile non verificati. È disponibile il piano delle modifiche.", socket: nil,
+                                 limitation: owner(config) ?? String(localized: "Apple Container: atomic rename and restore of the configuration and writable layer are not verified. The plan of changes is available."), socket: nil,
                                  image: (config["image"] as? Object)?["reference"] as? String ?? "")
         }
-        guard raw["Id"] as? String == item.id.uid, let config = raw["Config"] as? Object, let host = raw["HostConfig"] as? Object else { throw Failure("Ispezione Docker incompatibile.") }
+        guard raw["Id"] as? String == item.id.uid, let config = raw["Config"] as? Object, let host = raw["HostConfig"] as? Object else { throw Failure("Unexpected Docker inspection format.") }
         let mounts = raw["Mounts"] as? [Object] ?? []
         let entries = mounts.map { m in "\(m["Name"] ?? m["Source"] ?? "?") → \(m["Destination"] ?? "?") (\(m["RW"] as? Bool == true ? "rw" : "ro"))" }
         let ports = (host["PortBindings"] as? [String:[Object]] ?? [:]).flatMap { key, rows in
@@ -71,14 +71,14 @@ extension Backend {
         let socket = url.hasPrefix("unix:///") ? String(url.dropFirst(7)) : nil
         var reason = owner(config)
         if reason == nil {
-            if socket == nil { reason = "La ricreazione verificata richiede un socket Unix locale." }
-            else if !["created","exited"].contains((raw["State"] as? Object)?["Status"] as? String ?? "") { reason = "Ferma il container prima della ricreazione." }
-            else if host["AutoRemove"] as? Bool == true || !["","no"].contains((host["RestartPolicy"] as? Object)?["Name"] as? String ?? "") { reason = "Rimozione o avvio automatico incompatibili con il ripristino." }
+            if socket == nil { reason = String(localized: "The verified re-creation needs a local Unix socket.") }
+            else if !["created","exited"].contains((raw["State"] as? Object)?["Status"] as? String ?? "") { reason = String(localized: "Stop the container before re-creating it.") }
+            else if host["AutoRemove"] as? Bool == true || !["","no"].contains((host["RestartPolicy"] as? Object)?["Name"] as? String ?? "") { reason = String(localized: "Automatic removal or restart are incompatible with the restore.") }
             else if !["default","bridge"].contains(host["NetworkMode"] as? String ?? "") ||
-                        ((raw["NetworkSettings"] as? Object)?["Networks"] as? Object ?? [:]).keys.contains(where: { $0 != "bridge" }) { reason = "La rete personalizzata richiede la configurazione originale." }
+                        ((raw["NetworkSettings"] as? Object)?["Networks"] as? Object ?? [:]).keys.contains(where: { $0 != "bridge" }) { reason = String(localized: "A custom network needs the original configuration.") }
             else if mounts.contains(where: { !["volume","bind"].contains($0["Type"] as? String ?? "") }) ||
                         !(host["VolumesFrom"] as? [String] ?? []).isEmpty ||
-                        !(host["Links"] as? [String] ?? []).isEmpty { reason = "Mount speciali o riferimenti ad altri container richiedono ripristino manuale." }
+                        !(host["Links"] as? [String] ?? []).isEmpty { reason = String(localized: "Special mounts or references to other containers need a manual restore.") }
         }
         return Configuration(raw: raw, ports: ports, variables: keys(config["Env"] as? [String] ?? []), mounts: entries, limitation: reason, socket: socket,
                              image: config["Image"] as? String ?? "")
@@ -88,18 +88,18 @@ extension Backend {
     }
     private static func owner(_ config: Object) -> String? {
         let labels = (config["Labels"] ?? config["labels"]) as? Object ?? [:]
-        if labels.keys.contains(where: { $0.hasPrefix("com.docker.compose.") }) { return "Risorsa Compose. Aggiorna il servizio nel file Compose." }
-        if labels.keys.contains(where: { $0.hasPrefix("io.kubernetes.") || $0.hasPrefix("com.docker.swarm.") }) { return "Risorsa orchestrata. Aggiorna il manifest del controller." }
+        if labels.keys.contains(where: { $0.hasPrefix("com.docker.compose.") }) { return String(localized: "Compose resource. Update the service in the Compose file.") }
+        if labels.keys.contains(where: { $0.hasPrefix("io.kubernetes.") || $0.hasPrefix("com.docker.swarm.") }) { return String(localized: "Orchestrated resource. Update the controller’s manifest.") }
         return nil
     }
     public static func apply(_ change: Change, to item: Resource, reviewed: Configuration) async throws -> String {
         try change.validate()
         let fresh = try await configuration(item)
-        if let limit = fresh.limitation { throw Failure(limit) }
+        if let limit = fresh.limitation { throw Failure(verbatim: limit) }
         guard let socket = fresh.socket, socket == reviewed.socket,
               (fresh.raw as NSDictionary).isEqual(to: reviewed.raw),
               var config = fresh.raw["Config"] as? Object, var host = fresh.raw["HostConfig"] as? Object else {
-            throw Failure("Configurazione cambiata. Riapri l’anteprima.")
+            throw Failure("The configuration has changed. Open the preview again.")
         }
         let prefix = ["--context",item.id.scope.context]
         let token = UUID().uuidString.lowercased()
@@ -109,7 +109,7 @@ extension Backend {
         var bindings = host["Binds"] as? [String] ?? []
         var mountSpecs = host["Mounts"] as? [Object] ?? []
         for mount in mounts where mount["Type"] as? String == "volume" {
-            guard let dest = mount["Destination"] as? String, let name = mount["Name"] as? String else { throw Failure("Identità volume non verificabile.") }
+            guard let dest = mount["Destination"] as? String, let name = mount["Name"] as? String else { throw Failure("Volume identity cannot be verified.") }
             if let index = mountSpecs.firstIndex(where: { $0["Target"] as? String == dest }) {
                 mountSpecs[index]["Source"] = name
             } else if let i = bindings.firstIndex(where: { $0 == dest || $0.hasPrefix(dest+":") }) {
@@ -119,7 +119,7 @@ extension Backend {
             }
         }
         if !change.volume.isEmpty {
-            guard !mounts.contains(where: { $0["Destination"] as? String == change.destination }) else { throw Failure("Destinazione già montata. Il volume esistente viene conservato.") }
+            guard !mounts.contains(where: { $0["Destination"] as? String == change.destination }) else { throw Failure("Destination already mounted. The existing volume is kept.") }
             _ = try await CLI.run("docker", prefix + ["volume","inspect","--format","{{.Name}}",change.volume])
             mountSpecs.append(["Type":"volume","Source":change.volume,"Target":change.destination,"VolumeOptions":["NoCopy":true]])
         }
@@ -139,7 +139,7 @@ extension Backend {
             env.append(change.variable+"="+change.value); config["Env"] = env
         }
         let image = String(decoding: try await CLI.run("docker", prefix+["commit","--message","ContainerManager snapshot of "+item.name,item.id.uid], timeout: 180), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard image.hasPrefix("sha256:") else { throw Failure("Snapshot Docker non confermato.") }
+        guard image.hasPrefix("sha256:") else { throw Failure("Docker snapshot not confirmed.") }
         config["Image"] = image; config["HostConfig"] = host
         // Until the names are swapped, the snapshot and the staged copy are ours and
         // unused: remove them on any failure so a rejected edit leaves nothing behind.
@@ -147,12 +147,12 @@ extension Backend {
         var keepForManualRestore = false
         do {
             created = try await createStaged(config, name: staging, socket: socket, prefix: prefix, token: token)
-            guard let newID = created else { throw Failure("Creazione della copia non confermata.") }
+            guard let newID = created else { throw Failure("Creation of the copy not confirmed.") }
             // Inspect the staged copy before either public name changes. Docker may
             // normalize or discard a field even after accepting the create request.
             let stagedData = try await CLI.run("docker",prefix+["inspect","--type","container",newID])
             guard let staged = try objects(stagedData).first, let stagedConfig = staged["Config"] as? Object,
-                  let stagedHost = staged["HostConfig"] as? Object else { throw Failure("Ispezione della copia non disponibile.") }
+                  let stagedHost = staged["HostConfig"] as? Object else { throw Failure("Inspection of the copy not available.") }
             let expectedConfig = config.filter { $0.key != "HostConfig" }
             // Docker 29 returns false for the default (null) OOM-killer opt-out on API creation.
             if host["OomKillDisable"] is NSNull || host["OomKillDisable"] == nil, stagedHost["OomKillDisable"] as? Bool == false {
@@ -160,10 +160,10 @@ extension Backend {
             }
             let fields = differingFields(expectedConfig, stagedConfig, prefix: "Config") + differingFields(host, stagedHost, prefix: "HostConfig")
             guard fields.isEmpty else {
-                throw Failure("Il motore ha modificato impostazioni della copia (" + fields.prefix(4).joined(separator: ", ") + ").")
+                throw Failure("The engine changed settings of the copy (\(fields.prefix(4).joined(separator: ", "))).")
             }
             let current = try await configuration(item)
-            guard current.limitation == nil, (current.raw as NSDictionary).isEqual(to: fresh.raw) else { throw Failure("L’originale è cambiato durante la modifica.") }
+            guard current.limitation == nil, (current.raw as NSDictionary).isEqual(to: fresh.raw) else { throw Failure("The original changed during the edit.") }
             let rename = prefix + ["rename"]
             _ = try await CLI.run("docker",rename+[item.id.uid,backup])
             do { _ = try await CLI.run("docker",rename+[newID,item.name]) }
@@ -172,7 +172,7 @@ extension Backend {
                 catch {
                     // Both names are now in an unexpected state: keep every container for the user.
                     keepForManualRestore = true
-                    throw Failure("Ripristino manuale necessario: originale "+backup+", copia "+staging+".")
+                    throw Failure("Manual restore needed: original \(backup), copy \(staging).")
                 }
                 throw error
             }
@@ -182,7 +182,7 @@ extension Backend {
             if let created { _ = try? await CLI.run("docker", prefix+["rm",created]) }
             _ = try? await CLI.run("docker", prefix+["image","rm",image])
             let reason = (error as? Failure)?.message ?? error.localizedDescription
-            throw Failure(reason + " Copia e snapshot rimossi, originale invariato.")
+            throw Failure("\(reason) Copy and snapshot removed, original unchanged.")
         }
     }
 
@@ -193,7 +193,7 @@ extension Backend {
         let file = dir.appendingPathComponent("create.json")
         try JSONSerialization.data(withJSONObject: config).write(to: file, options: .withoutOverwriting)
         let version = String(decoding: try await CLI.run("docker",prefix+["version","--format","{{.Server.APIVersion}}"]), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard version.range(of: "^[0-9]+\\.[0-9]+$", options: .regularExpression) != nil else { throw Failure("Versione API Docker non valida.") }
+        guard version.range(of: "^[0-9]+\\.[0-9]+$", options: .regularExpression) != nil else { throw Failure("Invalid Docker API version.") }
         let response = try await CLI.run("/usr/bin/curl", ["--disable","--silent","--show-error","--fail","--noproxy","*","--unix-socket",socket,"-H","Content-Type: application/json","--data-binary","@"+file.path,"http://localhost/v"+version+"/containers/create?name="+name])
         guard let id = try object(response)["Id"] as? String, id.count == 64 else { return nil }
         return id

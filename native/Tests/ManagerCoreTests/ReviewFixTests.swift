@@ -100,7 +100,7 @@ final class ReviewFixTests: XCTestCase {
             _ = try await CLI.run("kubectl", ["logs", "--follow"], timeout: 10, stream: seen.append)
             XCTFail("stream should fail")
         } catch {
-            XCTAssertTrue(error.localizedDescription.contains("non raggiungibile"), error.localizedDescription)
+            XCTAssertTrue(error.localizedDescription.contains("unreachable"), error.localizedDescription)
         }
         XCTAssertTrue(seen.snapshot().contains("normal line"))
         XCTAssertEqual(Scope(.kube, "lab", "dev").kubeRequest.last, "--request-timeout=15s")

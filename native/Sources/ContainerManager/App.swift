@@ -13,12 +13,12 @@ struct ManagerApp: App {
         Window("ContainerManager", id: "main") { Browser().frame(minWidth: 760, minHeight: 470) }
             .commands {
                 CommandGroup(replacing: .newItem) {
-                    Button("Crea container…") { NotificationCenter.default.post(name: .createContainer, object: nil) }
+                    Button("Create container…") { NotificationCenter.default.post(name: .createContainer, object: nil) }
                         .keyboardShortcut("n")
-                    Button("Aggiungi container da file…") { NotificationCenter.default.post(name: .addContainer, object: nil) }
+                    Button("Add container from file…") { NotificationCenter.default.post(name: .addContainer, object: nil) }
                         .keyboardShortcut("o")
                 }
-                CommandMenu("Ambienti") {
+                CommandMenu("Engines") {
                     ForEach(Array(Engine.allCases.enumerated()), id: \.offset) { index, engine in
                         Button(engine.rawValue) { NotificationCenter.default.post(name: .chooseEngine, object: engine) }
                             .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
@@ -57,7 +57,7 @@ struct Browser: View {
     /// New identity for every opening, so the sheet never reuses an old form.
     @State private var creatorToken = UUID()
     @State private var importing: ImportRequest?
-    /// Image loaded by an import, used to open "Nuovo container" once the import sheet closes.
+    /// Image loaded by an import, used to open "New container" once the import sheet closes.
     @State private var afterImport: LoadedImage?
     @State private var dropTargeted = false
     var canAdd: Bool { engine != .kube && !scope.context.isEmpty && error.isEmpty }
@@ -68,11 +68,11 @@ struct Browser: View {
         NavigationSplitView {
             VStack(alignment: .leading, spacing: 0) {
                 Form {
-                    Picker("Motore", selection: $engine) {
+                    Picker("Engine", selection: $engine) {
                         ForEach(Engine.allCases) { Text($0.rawValue).tag($0) }
                     }
                     if !contexts.isEmpty && engine != .apple {
-                        Picker("Contesto", selection: $context) {
+                        Picker("Context", selection: $context) {
                             ForEach(contexts, id: \.self) { Text($0).tag($0) }
                         }
                     }
@@ -84,14 +84,14 @@ struct Browser: View {
                                 ForEach(namespaces, id: \.self) { Text($0).tag($0) }
                             }
                         } else {
-                            TextField("Nome namespace", text: $namespaceInput).onSubmit { namespace = namespaceInput }
+                            TextField("Namespace name", text: $namespaceInput).onSubmit { namespace = namespaceInput }
                             if !namespaceHint.isEmpty { Text(namespaceHint).font(.caption) }
                         }
                     }.padding(12)
                 }
                 Divider()
                 List(selection: $selection) {
-                Section("Risorse") {
+                Section("Resources") {
                     ForEach(items.filter { $0.id.scope == scope }) { item in
                         VStack(alignment: .leading) { Text(item.name); Text(item.id.kind + " · " + item.state).font(.caption).foregroundStyle(.secondary) }.tag(item.id)
                     }
@@ -102,19 +102,19 @@ struct Browser: View {
             if let item = items.first(where: { $0.id == selection && $0.id.scope == scope }) {
                 Inspector(item: item, revision: reload) { reload = UUID() }.id(item.id)
             } else {
-                ContentUnavailableView(error.isEmpty ? (loading ? "Caricamento…" : "Nessuna risorsa selezionata") : "Ambiente non disponibile",
+                ContentUnavailableView(error.isEmpty ? (loading ? "Loading…" : "No resource selected") : "Environment not available",
                                        systemImage: "shippingbox", description: Text(error.isEmpty ? scope.title : error))
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .chooseEngine)) { if let next = $0.object as? Engine { engine = next } }
         .toolbar {
             Menu {
-                Button("Crea container…") { openCreator() }
-                Button("Aggiungi container da file…") { chooseFile() }
-            } label: { Label("Nuovo container", systemImage: "plus") }
-                .help(engine == .kube ? "Per Kubernetes crea le risorse con un manifest." : "Crea o aggiungi un container in " + scope.title)
+                Button("Create container…") { openCreator() }
+                Button("Add container from file…") { chooseFile() }
+            } label: { Label("New container", systemImage: "plus") }
+                .help(engine == .kube ? String(localized: "For Kubernetes, create resources with a manifest.") : String(localized: "Create or add a container in \(scope.title)"))
                 .disabled(!canAdd)
-            Button { if contexts.isEmpty { discovery = UUID() } else { reload = UUID() } } label: { Label("Aggiorna", systemImage: "arrow.clockwise") }.keyboardShortcut("r")
+            Button { if contexts.isEmpty { discovery = UUID() } else { reload = UUID() } } label: { Label("Refresh", systemImage: "arrow.clockwise") }.keyboardShortcut("r")
         }
         .sheet(isPresented: $creating) {
             Creator(scope: scope, note: creatorNote, initial: creatorStart, created: { id in pendingSelection = id; reload = UUID() })
@@ -124,7 +124,7 @@ struct Browser: View {
             guard let image = afterImport else { return }
             afterImport = nil
             openCreator(image: image.reference ?? "",
-                        note: image.needsCommand ? "Il file system importato non ha un comando predefinito: indicane uno, per esempio /bin/sh -c \"sleep infinity\"." : "")
+                        note: image.needsCommand ? String(localized: "The imported file system has no default command: enter one, for example /bin/sh -c \"sleep infinity\".") : "")
         }) { request in
             Importer(request: request, scope: scope) { image in afterImport = image; reload = UUID() }
         }
@@ -147,7 +147,7 @@ struct Browser: View {
             if dropTargeted {
                 RoundedRectangle(cornerRadius: 14).stroke(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
                     .background(RoundedRectangle(cornerRadius: 14).fill(Color.accentColor.opacity(0.08)))
-                    .overlay(Label("Rilascia per aggiungere un container in " + scope.title, systemImage: "tray.and.arrow.down")
+                    .overlay(Label("Drop to add a container in \(scope.title)", systemImage: "tray.and.arrow.down")
                         .font(.title3).padding(14).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10)))
                     .padding(8).allowsHitTesting(false)
             }
@@ -159,7 +159,7 @@ struct Browser: View {
                 let current = await Backend.currentContext(engine)
                 try Task.checkCancellation()
                 contexts = values
-                context = current.flatMap { values.contains($0) ? $0 : nil } ?? values.first ?? ""; if values.isEmpty { error = "Nessun contesto configurato." }
+                context = current.flatMap { values.contains($0) ? $0 : nil } ?? values.first ?? ""; if values.isEmpty { error = String(localized: "No context configured.") }
             } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
         }
         .task(id: Scope(engine, context)) {
@@ -170,7 +170,7 @@ struct Browser: View {
                 try Task.checkCancellation()
                 namespaces = values
                 namespace = values.contains("default") ? "default" : values.first ?? ""
-            } catch { if !Task.isCancelled { namespaceHint = error.localizedDescription + " Inserisci un namespace accessibile." } }
+            } catch { if !Task.isCancelled { namespaceHint = String(localized: "\(error.localizedDescription) Enter a namespace you can access.") } }
         }
         .task(id: ListRequest(scope: scope, reload: reload)) {
             guard !scope.context.isEmpty, engine != .kube || !namespace.isEmpty else { return }
@@ -194,7 +194,7 @@ extension Browser {
     }
     func chooseFile() {
         let panel = NSOpenPanel()
-        panel.message = "Scegli un archivio di immagine (docker save, OCI) o un file system esportato. Anche .tar.gz, .tar.xz o .zip."
+        panel.message = String(localized: "Choose an image archive (docker save, OCI) or an exported file system. Also .tar.gz, .tar.xz or .zip.")
         panel.canChooseDirectories = false; panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url { importing = ImportRequest(url: url) }
     }
@@ -225,7 +225,7 @@ struct Inspector: View {
     @State private var edit = false
     @State private var details: Configuration?
     @State private var detailError = ""
-    @State private var tab = "Stato"
+    @State private var tab = "state"
     @State private var confirmScale = false
     @State private var confirmBackupStart = false
     @State private var confirmRestore = false
@@ -236,22 +236,24 @@ struct Inspector: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(item.id.scope.title).foregroundStyle(.secondary)
             Text(item.name).font(.title).textSelection(.enabled)
-            Picker("Sezione", selection: $tab) {
-                ForEach(["Stato","Configurazione","Log"], id: \.self) { Text($0) }
+            Picker("Section", selection: $tab) {
+                Text("State").tag("state")
+                Text("Configuration").tag("config")
+                Text("Log").tag("log")
             }.pickerStyle(.segmented)
-            if tab == "Stato" {
-                LabeledContent("Tipo", value: item.id.kind)
-                LabeledContent("Stato", value: item.state)
-                LabeledContent("Immagine", value: item.image)
-                LabeledContent("Identificatore", value: item.id.uid).textSelection(.enabled)
+            if tab == "state" {
+                LabeledContent("Type", value: item.id.kind)
+                LabeledContent("State", value: item.state)
+                LabeledContent("Image", value: item.image)
+                LabeledContent("Identifier", value: item.id.uid).textSelection(.enabled)
                 if let original = backupOf {
                     GroupBox {
                         VStack(alignment: .leading, spacing: 8) {
-                            Label("Backup creato dalla modifica di «\(original)»", systemImage: "exclamationmark.triangle")
+                            Label("Backup created by editing “\(original)”", systemImage: "exclamationmark.triangle")
                                 .font(.headline)
-                            Text("È il container originale prima della modifica. Condivide i volumi con «\(original)»: non eseguirli insieme. Per ripristinarlo, ferma prima «\(original)», che verrà conservato come «\(original).cm-replaced-…».")
+                            Text("This is the original container before the edit. It shares its volumes with “\(original)”: do not run them together. To restore it, first stop “\(original)”, which will be kept as “\(original).cm-replaced-…”.")
                                 .fixedSize(horizontal: false, vertical: true)
-                            Button("Ripristina come «\(original)»…") { confirmRestore = true }
+                            Button("Restore as “\(original)”…") { confirmRestore = true }
                                 .disabled(item.state == "running" || operations.active.contains(item.id))
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -259,32 +261,32 @@ struct Inspector: View {
                 HStack {
                     if item.id.scope.engine != .kube {
                         ForEach(["start","stop","restart"], id: \.self) { action in
-                            Button(["start":"Avvia","stop":"Ferma","restart":"Riavvia"][action]!) {
+                            Button((["start": "Start", "stop": "Stop", "restart": "Restart"] as [String: LocalizedStringKey])[action]!) {
                                 if backupOf != nil && action != "stop" { confirmBackupStart = true; return }
                                 operations.run(item, operation: { try await Backend.act(action, item) }, done: refresh)
                             }.disabled(action == "start" && item.state == "running" || action == "stop" && item.state != "running")
                         }
                     } else if item.id.kind == "deployment" {
-                        TextField("Repliche", value: $replicas, format: .number).frame(width: 75)
-                        Button("Modifica repliche…") { confirmScale = true }.disabled(replicas < 0 || replicas == item.replicas)
+                        TextField("Replicas", value: $replicas, format: .number).frame(width: 75)
+                        Button("Change replicas…") { confirmScale = true }.disabled(replicas < 0 || replicas == item.replicas)
                     }
                     if operations.active.contains(item.id) { ProgressView().controlSize(.small) }
                 }.disabled(operations.active.contains(item.id))
                 Spacer()
-            } else if tab == "Configurazione" {
+            } else if tab == "config" {
                 if let details {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 10) {
-                            ConfigGroup(title: "Porte pubblicate", entries: details.ports)
-                            ConfigGroup(title: "Ambiente", entries: details.variables.map { $0+" = ••••" })
-                            ConfigGroup(title: "Volumi e mount", entries: details.mounts)
+                            ConfigGroup(title: "Published ports", entries: details.ports)
+                            ConfigGroup(title: "Environment", entries: details.variables.map { $0+" = ••••" })
+                            ConfigGroup(title: "Volumes and mounts", entries: details.mounts)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    Button("Modifica…") { edit = true }.disabled(operations.active.contains(item.id))
+                    Button("Edit…") { edit = true }.disabled(operations.active.contains(item.id))
                 } else if item.id.scope.engine == .kube {
-                    LabeledContent("Container", value: item.containers.joined(separator: ", "))
-                    LabeledContent("Immagini", value: item.image)
-                    if item.id.kind == "deployment" { LabeledContent("Repliche desiderate", value: String(item.replicas)) }
+                    LabeledContent("Containers", value: item.containers.joined(separator: ", "))
+                    LabeledContent("Images", value: item.image)
+                    if item.id.kind == "deployment" { LabeledContent("Desired replicas", value: String(item.replicas)) }
                     Spacer()
                 } else if !detailError.isEmpty { Text(detailError); Spacer() }
                 else { ProgressView(); Spacer() }
@@ -292,9 +294,9 @@ struct Inspector: View {
                 if !item.containers.isEmpty {
                     Picker("Container", selection: $container) { ForEach(item.containers, id: \.self) { Text($0).tag($0) } }
                 }
-                Toggle("Segui log", isOn: $streaming)
+                Toggle("Follow log", isOn: $streaming)
                 if item.id.kind == "deployment" {
-                    Text("Log di un solo pod del deployment, scelto da kubectl. Per un pod preciso selezionalo nell’elenco.")
+                    Text("Log of a single pod of the deployment, chosen by kubectl. To see a specific pod, select it in the list.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 LogOutput(item: item, container: container, enabled: streaming).id(container)
@@ -305,24 +307,24 @@ struct Inspector: View {
         }.padding(20)
         .onAppear { container = item.containers.first ?? ""; replicas = item.replicas }
         .onChange(of: item.replicas) { _, new in replicas = new }
-        .confirmationDialog("Modifica repliche", isPresented: $confirmScale) {
-            Button("Applica") { let count = replicas; operations.run(item, operation: { try await Backend.scale(item, to: count) }, done: refresh) }
+        .confirmationDialog("Change replicas", isPresented: $confirmScale) {
+            Button("Apply") { let count = replicas; operations.run(item, operation: { try await Backend.scale(item, to: count) }, done: refresh) }
         } message: { Text("\(item.id.scope.title) › \(item.name) · \(item.replicas) → \(replicas)") }
-        .confirmationDialog("Avviare il backup?", isPresented: $confirmBackupStart) {
-            Button("Avvia comunque", role: .destructive) {
+        .confirmationDialog("Start the backup?", isPresented: $confirmBackupStart) {
+            Button("Start anyway", role: .destructive) {
                 operations.run(item, operation: { try await Backend.act("start", item) }, done: refresh)
             }
-        } message: { Text("«\(item.name)» condivide i volumi con «\(backupOf ?? "")». Se entrambi sono in esecuzione, i dati sui volumi possono corrompersi.") }
-        .confirmationDialog("Ripristinare il backup?", isPresented: $confirmRestore) {
-            Button("Ripristina") {
+        } message: { Text("“\(item.name)” shares its volumes with “\(backupOf ?? "")”. If both are running, the data on the volumes can be corrupted.") }
+        .confirmationDialog("Restore the backup?", isPresented: $confirmRestore) {
+            Button("Restore") {
                 let target = item
                 operations.run(item, operation: {
                     let replaced = try await Backend.restoreBackup(target)
-                    notice = replaced.isEmpty ? "Ripristinato come «\(backupOf ?? "")»."
-                        : "Ripristinato. Il container modificato è conservato come «\(replaced)»."
+                    notice = replaced.isEmpty ? String(localized: "Restored as “\(backupOf ?? "")”.")
+                        : String(localized: "Restored. The edited container is kept as “\(replaced)”.")
                 }, done: refresh)
             }
-        } message: { Text("\(item.id.scope.title) › «\(item.name)» tornerà a chiamarsi «\(backupOf ?? "")». Entrambi i container devono essere fermi.") }
+        } message: { Text("\(item.id.scope.title) › “\(item.name)” will be renamed back to “\(backupOf ?? "")”. Both containers must be stopped.") }
         .task(id: revision) {
             guard item.id.scope.engine != .kube else { return }
             details = nil; detailError = ""
@@ -336,11 +338,11 @@ struct Inspector: View {
 }
 
 struct ConfigGroup: View {
-    let title: String, entries: [String]
+    let title: LocalizedStringKey, entries: [String]
     var body: some View {
         GroupBox(title) {
             VStack(alignment: .leading) {
-                if entries.isEmpty { Text("Nessuno").foregroundStyle(.secondary) }
+                if entries.isEmpty { Text("None").foregroundStyle(.secondary) }
                 ForEach(Array(entries.enumerated()), id: \.offset) { Text($0.element).textSelection(.enabled) }
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -353,14 +355,14 @@ struct ToolSettings: View {
         Form {
             ForEach(Engine.allCases) { engine in
                 LabeledContent(engine.command) {
-                    Text((try? CLI.executable(engine.command).path) ?? "Mancante").font(.caption)
-                    Button("Scegli…") {
+                    Text((try? CLI.executable(engine.command).path) ?? String(localized: "Missing")).font(.caption)
+                    Button("Choose…") {
                         let panel = NSOpenPanel()
                         if panel.runModal() == .OK, let url = panel.url, FileManager.default.isExecutableFile(atPath: url.path) {
                             UserDefaults.standard.set(url.path, forKey: "executable."+engine.command); revision += 1
                         }
                     }
-                    Button("Automatico") { UserDefaults.standard.removeObject(forKey: "executable."+engine.command); revision += 1 }
+                    Button("Automatic") { UserDefaults.standard.removeObject(forKey: "executable."+engine.command); revision += 1 }
                 }
             }
         }.id(revision).padding().frame(minWidth: 570)

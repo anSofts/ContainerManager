@@ -32,15 +32,15 @@ public struct Resource: Identifiable {
 }
 public typealias Object = [String: Any]
 func object(_ data: Data) throws -> Object {
-    guard let value = try JSONSerialization.jsonObject(with: data) as? Object else { throw Failure("Formato JSON imprevisto.") }
+    guard let value = try JSONSerialization.jsonObject(with: data) as? Object else { throw Failure("Unexpected JSON format.") }
     return value
 }
 public enum Backend {
     public static func contexts(_ engine: Engine) async throws -> [String] {
         if engine == .apple {
             let help = try await CLI.run("container", ["list", "--help"])
-            guard String(decoding: help, as: UTF8.self).contains("--format") else { throw Failure("CLI Apple priva di elenco JSON.") }
-            return ["Locale"]
+            guard String(decoding: help, as: UTF8.self).contains("--format") else { throw Failure("The Apple CLI has no JSON list.") }
+            return [String(localized: "Local")]
         }
         if engine == .kube {
             let data = try await CLI.run("kubectl", ["config", "get-contexts", "-o", "name"])
@@ -67,18 +67,18 @@ public enum Backend {
             return try appleRows(await CLI.run("container", ["list", "--all", "--format", "json"]), scope)
         }
         if scope.engine == .kube {
-            guard !scope.context.isEmpty, !scope.namespace.isEmpty else { throw Failure("Seleziona contesto e namespace.") }
+            guard !scope.context.isEmpty, !scope.namespace.isEmpty else { throw Failure("Select a context and a namespace.") }
             return try kubeRows(await CLI.run("kubectl", scope.kubeRequest + ["get","pods,deployments","-o","json"]), scope)
         }
         let data = try await CLI.run("docker", ["--context", scope.context, "ps", "-a", "--no-trunc", "--format", "{{json .}}"])
         return try data.split(separator: 10).map { line in
             let row = try object(Data(line))
-            guard let uid = row["ID"] as? String, let name = row["Names"] as? String else { throw Failure("Elenco Docker incompatibile.") }
+            guard let uid = row["ID"] as? String, let name = row["Names"] as? String else { throw Failure("Unexpected Docker list format.") }
             return Resource(id: .init(scope: scope, kind: "container", uid: uid), name: name, state: row["State"] as? String ?? "", image: row["Image"] as? String ?? "")
         }
     }
     public static func act(_ action: String, _ item: Resource) async throws {
-        guard ["start","stop","restart"].contains(action) else { throw Failure("Operazione sconosciuta.") }
+        guard ["start","stop","restart"].contains(action) else { throw Failure("Unknown operation.") }
         if item.id.scope.engine == .apple {
             try await verifyApple(item)
             if action == "restart" {
@@ -88,7 +88,7 @@ public enum Backend {
             } else { _ = try await CLI.run("container", [action,item.name], timeout: 90) }
             return
         }
-        guard item.id.scope.engine == .docker else { throw Failure("Azione non disponibile per Kubernetes.") }
+        guard item.id.scope.engine == .docker else { throw Failure("Action not available for Kubernetes.") }
         _ = try await CLI.run("docker", ["--context",item.id.scope.context,action,item.id.uid], timeout: 90)
     }
     public static func logs(_ item: Resource, container: String, receive: @escaping (String) -> Void) async throws {
@@ -96,7 +96,7 @@ public enum Backend {
         if item.id.scope.engine != .kube {
             let args = item.id.scope.engine == .docker ? ["--context",item.id.scope.context,"inspect",item.id.uid] : ["inspect",item.name]
             let data = try await CLI.run(item.id.scope.engine.command,args)
-            guard let row = try objects(data).first else { throw Failure("Risorsa assente.") }
+            guard let row = try objects(data).first else { throw Failure("Resource not found.") }
             let process = (row["configuration"] as? Object)?["initProcess"] as? Object
             let env = (row["Config"] as? Object)?["Env"] as? [String] ?? process?["environment"] as? [String] ?? []
             secrets = env.compactMap { entry in
@@ -108,7 +108,7 @@ public enum Backend {
         if item.id.scope.engine == .apple {
             try await verifyApple(item)
             let help = String(decoding: try await CLI.run("container", ["logs","--help"]), as: UTF8.self)
-            guard help.contains("--follow"), help.contains("-n ") else { throw Failure("CLI Apple senza supporto per log limitati in streaming.") }
+            guard help.contains("--follow"), help.contains("-n ") else { throw Failure("The Apple CLI does not support bounded log streaming.") }
             _ = try await CLI.run("container", ["logs","-n","100","--follow",item.name], timeout: .infinity, secrets: secrets, stream: receive)
             return
         }
@@ -122,7 +122,7 @@ public enum Backend {
                     if let name = env["name"] as? String, CLI.redact(name) != name, let value = env["value"] as? String { secrets.append(value) }
                 }
             }
-            guard item.containers.contains(container) else { throw Failure("Seleziona un container per i log.") }
+            guard item.containers.contains(container) else { throw Failure("Select a container for the logs.") }
             _ = try await CLI.run("kubectl", item.id.scope.kubeArgs + ["logs",item.id.kind + "/" + item.name,"-c",container,"--tail=100","--follow"], timeout: .infinity, secrets: secrets, stream: receive)
             return
         }

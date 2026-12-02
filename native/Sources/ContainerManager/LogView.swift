@@ -15,7 +15,7 @@ struct LogOutput: View {
             if !error.isEmpty { Text(error).foregroundStyle(.red).textSelection(.enabled) }
             LogTextView(text: text)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityLabel("Log di " + item.name)
+                .accessibilityLabel("Log of \(item.name)")
         }.task(id: enabled) {
             guard enabled else { return }
             text = ""; error = ""

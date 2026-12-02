@@ -20,73 +20,73 @@ struct Creator: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Nuovo container").font(.title2)
-            Text("Destinazione: " + scope.title).foregroundStyle(.secondary)
+            Text("New container").font(.title2)
+            Text("Destination: \(scope.title)").foregroundStyle(.secondary)
             if !note.isEmpty { Label(note, systemImage: "info.circle").fixedSize(horizontal: false, vertical: true) }
             Form {
-                Section("Immagine") {
-                    TextField("Immagine", text: $request.image, prompt: Text("es. nginx:alpine"))
-                    TextField("Nome", text: $request.name, prompt: Text("facoltativo"))
-                    TextField("Comando", text: $request.command, prompt: Text("facoltativo, es. /bin/sh -c \"sleep infinity\""))
+                Section("Image") {
+                    TextField("Image", text: $request.image, prompt: Text("e.g. nginx:alpine"))
+                    TextField("Name", text: $request.name, prompt: Text("optional"))
+                    TextField("Command", text: $request.command, prompt: Text("optional, e.g. /bin/sh -c \"sleep infinity\""))
                 }
                 Section {
                     ForEach($request.ports) { $port in
                         HStack {
-                            TextField("Porta sul Mac", text: $port.host, prompt: Text("8080")).labelsHidden()
+                            TextField("Port on this Mac", text: $port.host, prompt: Text(verbatim: "8080")).labelsHidden()
                             Image(systemName: "arrow.right").foregroundStyle(.secondary).accessibilityHidden(true)
-                            TextField("Porta nel container", text: $port.container, prompt: Text("80")).labelsHidden()
+                            TextField("Port in the container", text: $port.container, prompt: Text(verbatim: "80")).labelsHidden()
                             Toggle("UDP", isOn: $port.udp).toggleStyle(.checkbox)
                             removeButton { request.ports.removeAll { $0.id == port.id } }
                         }
                     }
-                    Button("Aggiungi porta") { request.ports.append(.init()) }
-                    Toggle("Raggiungibile solo da questo Mac (127.0.0.1)", isOn: $request.localOnly)
-                } header: { Text("Porte") }
+                    Button("Add port") { request.ports.append(.init()) }
+                    Toggle("Reachable only from this Mac (127.0.0.1)", isOn: $request.localOnly)
+                } header: { Text("Ports") }
                 Section {
                     ForEach($request.variables) { $variable in
                         HStack {
-                            TextField("Nome variabile", text: $variable.name, prompt: Text("NOME")).labelsHidden()
-                            SecureField("Valore", text: $variable.value, prompt: Text("valore")).labelsHidden()
+                            TextField("Variable name", text: $variable.name, prompt: Text("NAME")).labelsHidden()
+                            SecureField("Value", text: $variable.value, prompt: Text("value")).labelsHidden()
                             removeButton { request.variables.removeAll { $0.id == variable.id } }
                         }
                     }
-                    Button("Aggiungi variabile") { request.variables.append(.init()) }
-                } header: { Text("Variabili d’ambiente") } footer: {
-                    Text("I valori passano al motore tramite un file temporaneo leggibile solo da te, mai sulla riga di comando.")
+                    Button("Add variable") { request.variables.append(.init()) }
+                } header: { Text("Environment variables") } footer: {
+                    Text("Values reach the engine through a temporary file readable only by you, never on the command line.")
                 }
                 Section {
                     ForEach($request.volumes) { $volume in
                         HStack {
-                            TextField("Volume o cartella", text: $volume.source, prompt: Text("nome-volume o /percorso")).labelsHidden()
-                            Button("Cartella…") {
+                            TextField("Volume or folder", text: $volume.source, prompt: Text("volume-name or /path")).labelsHidden()
+                            Button("Folder…") {
                                 let panel = NSOpenPanel()
                                 panel.canChooseDirectories = true; panel.canChooseFiles = false
                                 if panel.runModal() == .OK, let url = panel.url { volume.source = url.path }
                             }
                             Image(systemName: "arrow.right").foregroundStyle(.secondary).accessibilityHidden(true)
-                            TextField("Percorso nel container", text: $volume.target, prompt: Text("/data")).labelsHidden()
-                            Toggle("Sola lettura", isOn: $volume.readOnly).toggleStyle(.checkbox)
+                            TextField("Path in the container", text: $volume.target, prompt: Text(verbatim: "/data")).labelsHidden()
+                            Toggle("Read-only", isOn: $volume.readOnly).toggleStyle(.checkbox)
                             removeButton { request.volumes.removeAll { $0.id == volume.id } }
                         }
                     }
-                    Button("Aggiungi volume") { request.volumes.append(.init()) }
-                } header: { Text("Volumi") }
-                Toggle("Avvia dopo la creazione", isOn: $request.start)
+                    Button("Add volume") { request.volumes.append(.init()) }
+                } header: { Text("Volumes") }
+                Toggle("Start after creating", isOn: $request.start)
             }
             .formStyle(.grouped)
             .disabled(running)
 
             if !output.isEmpty {
-                LogTextView(text: output).frame(height: 110).accessibilityLabel("Avanzamento della creazione")
+                LogTextView(text: output).frame(height: 110).accessibilityLabel("Creation progress")
             }
             if !error.isEmpty { Text(error).foregroundStyle(.red).textSelection(.enabled) }
             HStack {
-                Button(running ? "Interrompi" : "Annulla") {
+                Button(running ? "Interrupt" : "Cancel") {
                     if let work { work.cancel() } else { dismiss() }
                 }.keyboardShortcut(.cancelAction)
                 Spacer()
                 if running { ProgressView().controlSize(.small) }
-                Button("Crea") { start() }
+                Button("Create") { start() }
                     .keyboardShortcut(.defaultAction)
                     .disabled(running || request.image.trimmingCharacters(in: .whitespaces).isEmpty)
             }
@@ -100,7 +100,7 @@ struct Creator: View {
 
     private func removeButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: "minus.circle") }
-            .buttonStyle(.borderless).accessibilityLabel("Rimuovi")
+            .buttonStyle(.borderless).accessibilityLabel("Remove")
     }
 
     private func start() {
@@ -123,10 +123,10 @@ struct Creator: View {
                 created(id)
                 dismiss()
             } catch is CancellationError {
-                error = "Interrotto. Se il container era già stato creato, comparirà nell’elenco dopo l’aggiornamento."
+                error = String(localized: "Stopped. If the container had already been created, it will appear in the list after refreshing.")
             } catch {
                 self.error = Task.isCancelled
-                    ? "Interrotto. Se il container era già stato creato, comparirà nell’elenco dopo l’aggiornamento."
+                    ? String(localized: "Stopped. If the container had already been created, it will appear in the list after refreshing.")
                     : error.localizedDescription
             }
         }

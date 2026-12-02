@@ -96,7 +96,7 @@ final class CreateTests: XCTestCase {
         let commandLines = calls.split(separator: "\n").filter { $0.hasPrefix("--context") }
         XCTAssertFalse(commandLines.contains { $0.contains("s3cret") }, "secret on a command line")
         XCTAssertTrue(progress.snapshot().contains("Pulling from"))
-        XCTAssertTrue(progress.snapshot().contains("Fatto."))
+        XCTAssertTrue(progress.snapshot().contains("Done."))
         // The env file is gone once creation returns.
         let envPath = calls.split(separator: "\n").first { $0.hasPrefix("--context lab create") }?
             .components(separatedBy: "--env-file ").last?.split(separator: " ").first.map(String.init)

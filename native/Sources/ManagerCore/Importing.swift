@@ -41,9 +41,9 @@ public struct ImportPlan {
     public var summary: String {
         let name = source.lastPathComponent
         switch kind {
-        case .image: return "«\(name)» contiene un’immagine (archivio di docker save o OCI). Verrà caricata nel motore; poi potrai creare il container."
-        case .filesystem: return "«\(name)» contiene il file system di un container (docker export). Diventerà una nuova immagine; poi potrai creare il container indicando un comando."
-        case .compose: return "«\(name)» è un progetto Docker Compose."
+        case .image: return String(localized: "“\(name)” contains an image (docker save or OCI archive). It will be loaded into the engine; then you can create the container.")
+        case .filesystem: return String(localized: "“\(name)” contains a container’s file system (docker export). It will become a new image; then you can create the container by giving a command.")
+        case .compose: return String(localized: "“\(name)” is a Docker Compose project.")
         }
     }
 }
@@ -61,15 +61,15 @@ extension Backend {
 
     /// Inspects a file and decides how it can be added. Nothing is written or loaded.
     public static func analyzeImport(_ url: URL) async throws -> ImportPlan {
-        guard (try? url.checkResourceIsReachable()) == true else { throw Failure("File non trovato: " + url.path) }
+        guard (try? url.checkResourceIsReachable()) == true else { throw Failure("File not found: \(url.path)") }
         let format = ArchiveFormat.sniff(url)
         switch format {
         case .yaml:
             return ImportPlan(source: url, kind: .compose, format: format, nested: nil)
         case .zstd:
-            throw Failure("Gli archivi zstd non sono supportati da questo Mac: usa .tar, .tar.gz, .tar.xz o .zip.")
+            throw Failure("zstd archives are not supported on this Mac: use .tar, .tar.gz, .tar.xz or .zip.")
         case .unknown:
-            throw Failure("«\(url.lastPathComponent)» non è un archivio riconosciuto: usa .tar, .tar.gz, .tar.bz2, .tar.xz o .zip.")
+            throw Failure("“\(url.lastPathComponent)” is not a recognised archive: use .tar, .tar.gz, .tar.bz2, .tar.xz or .zip.")
         default: break
         }
         let entries = try await listEntries(url)
@@ -86,7 +86,7 @@ extension Backend {
                 return ImportPlan(source: url, kind: kind, format: format, nested: inner)
             }
         }
-        throw Failure("«\(url.lastPathComponent)» non contiene un’immagine, un file system esportato o un progetto Compose.")
+        throw Failure("“\(url.lastPathComponent)” contains no image, exported file system or Compose project.")
     }
 
     /// Decides the kind from the archive's top-level entries.
@@ -124,7 +124,7 @@ extension Backend {
         } catch is CancellationError where collector.lock.withLock({ collector.lines.count }) > limit {
             // Enough entries to classify.
         } catch {
-            throw Failure("Archivio illeggibile: " + ((error as? Failure)?.message ?? error.localizedDescription))
+            throw Failure("Unreadable archive: \((error as? Failure)?.message ?? error.localizedDescription)")
         }
         return collector.lock.withLock { collector.lines }
     }
@@ -134,7 +134,7 @@ extension Backend {
         _ = try await CLI.run(tar, ["-xf", archive.path, "-C", dir.path, "--", entry], timeout: 1800)
         let out = dir.appendingPathComponent(entry)
         guard out.standardizedFileURL.path.hasPrefix(dir.standardizedFileURL.path + "/"),
-              FileManager.default.fileExists(atPath: out.path) else { throw Failure("Estrazione non riuscita.") }
+              FileManager.default.fileExists(atPath: out.path) else { throw Failure("Extraction failed.") }
         return out
     }
 
@@ -152,21 +152,21 @@ extension Backend {
         }
         base = String(base.map { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" || $0 == "." ? $0 : "-" })
             .trimmingCharacters(in: CharacterSet(charactersIn: "-._"))
-        return "cm-import/" + (base.isEmpty ? "immagine" : String(base.prefix(60))) + ":latest"
+        return "cm-import/" + (base.isEmpty ? "image" : String(base.prefix(60))) + ":latest"
     }
 
     /// Loads or imports the file into the engine of `scope`, streaming progress.
     public static func performImport(_ plan: ImportPlan, into scope: Scope, reference: String,
                                       progress: @escaping (String) -> Void) async throws -> LoadedImage {
-        guard scope.engine != .kube else { throw Failure("Kubernetes non carica immagini da file: usa un registro.") }
+        guard scope.engine != .kube else { throw Failure("Kubernetes does not load images from files: use a registry.") }
         switch plan.kind {
         case .compose:
-            throw Failure("I progetti Compose non sono ancora supportati: avviali con «docker compose up -d» nella loro cartella.")
+            throw Failure("Compose projects are not supported yet: start them with “docker compose up -d” in their folder.")
         case .filesystem where scope.engine == .apple:
-            throw Failure("Apple Container non importa file system esportati: usa un archivio di immagine OCI.")
+            throw Failure("Apple Container does not import exported file systems: use an OCI image archive.")
         case .filesystem:
             guard reference.range(of: #"^[a-z0-9][a-z0-9._/-]*(:[A-Za-z0-9_.-]+)?$"#, options: .regularExpression) != nil else {
-                throw Failure("Nome dell’immagine non valido, per esempio cm-import/app:latest.")
+                throw Failure("Invalid image name, for example cm-import/app:latest.")
             }
         case .image: break
         }
@@ -176,13 +176,13 @@ extension Backend {
         // Bring the archive to a form the engine accepts.
         var file = plan.source, format = plan.format
         if let nested = plan.nested {
-            progress("Estrazione di \(nested)…\n")
+            progress(String(localized: "Extracting \(nested)…") + "\n")
             file = try await extract(nested, from: plan.source, into: dir)
             format = ArchiveFormat.sniff(file)
         }
         let accepted: Set<ArchiveFormat> = scope.engine == .docker ? [.tar, .gzip, .bzip2, .xz] : [.tar]
         if !accepted.contains(format) {
-            progress("Conversione in archivio tar…\n")
+            progress(String(localized: "Converting to a tar archive…") + "\n")
             let converted = dir.appendingPathComponent("import.tar")
             _ = try await CLI.run(tar, ["-cf", converted.path, "@" + file.path], timeout: 1800)
             file = converted
@@ -194,18 +194,18 @@ extension Backend {
         let sink: (String) -> Void = { output.append($0); progress($0) }
         switch plan.kind {
         case .image:
-            progress("Caricamento dell’immagine…\n")
+            progress(String(localized: "Loading the image…") + "\n")
             let args = docker ? prefix + ["load", "--input", file.path] : ["image", "load", "--input", file.path]
             _ = try await CLI.run(scope.engine.command, args, timeout: 3600, stream: sink)
-            progress("Fatto.\n")
+            progress(String(localized: "Done.") + "\n")
             return LoadedImage(reference: loadedReference(output.snapshot()), needsCommand: false)
         case .filesystem:
-            progress("Importazione del file system come \(reference)…\n")
-            _ = try await CLI.run("docker", prefix + ["import", "--message", "Importata da ContainerManager", file.path, reference], timeout: 3600, stream: sink)
-            progress("Fatto.\n")
+            progress(String(localized: "Importing the file system as \(reference)…") + "\n")
+            _ = try await CLI.run("docker", prefix + ["import", "--message", "Imported by ContainerManager", file.path, reference], timeout: 3600, stream: sink)
+            progress(String(localized: "Done.") + "\n")
             return LoadedImage(reference: reference, needsCommand: true)
         case .compose:
-            throw Failure("Formato non supportato.")
+            throw Failure("Unsupported format.")
         }
     }
 

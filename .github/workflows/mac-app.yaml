@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+# Builds and tests the native macOS app in native/, and checks its Italian translation.
+
+name: mac-app
+
+on:
+  # Pull requests run it below; pushes only on main, so macOS runners are not used twice.
+  push:
+    branches: [main]
+    paths:
+      - 'native/**'
+      - '.github/workflows/mac-app.yaml'
+  # Every pull request runs it: the check is required to merge into main.
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test (macos)
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test and build
+        run: ./build.sh --test
+      - name: Extract localizable strings
+        run: |
+          swift build -c release -Xswiftc -emit-localized-strings \
+            -Xswiftc -emit-localized-strings-path -Xswiftc "$RUNNER_TEMP/strings"
+      - name: Check the Italian translation
+        run: python3 scripts/check-translations.py "$RUNNER_TEMP/strings" Resources/it.lproj/Localizable.strings "$RUNNER_TEMP/keys.txt"
+      - name: Screenshots in English and Italian
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/screens"
+          for lang in en it; do
+            build/ContainerManager.app/Contents/MacOS/ContainerManager -AppleLanguages "($lang)" &
+            app=$!
+            sleep 8
+            screencapture -x "$RUNNER_TEMP/screens/$lang.png"
+            kill "$app"
+            sleep 2
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mac-localization
+          path: |
+            ${{ runner.temp }}/keys.txt
+            ${{ runner.temp }}/screens/*.png
+          if-no-files-found: warn
