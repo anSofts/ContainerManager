@@ -72,8 +72,8 @@ final class AdapterTests: XCTestCase {
         XCTAssertEqual(output.snapshot(),"normal\n[line hidden]\n")
         let config = try await Backend.configuration(running)
         XCTAssertNotNil(config.limitation)
-        var change = Change(); change.variable = "PASSWORD"; change.value = "new"
-        XCTAssertFalse(change.differences(config).joined().contains("new"))
+        var change = Change(); change.variable = "PASSWORD"; change.value = "replacement-secret"
+        XCTAssertFalse(change.differences(config).joined().contains("replacement-secret"))
         do { _ = try await Backend.apply(change,to:running,reviewed:config); XCTFail("unsafe apply") }
         catch { XCTAssertTrue(error.localizedDescription.contains("Apple")) }
         try await Backend.act("stop",running)
