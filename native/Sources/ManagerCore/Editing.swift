@@ -46,7 +46,7 @@ extension Backend {
         guard docker || item.id.scope.engine == .apple else { throw Failure("Configuration managed by Kubernetes.") }
         let args = docker ? ["--context", item.id.scope.context, "inspect", "--type", "container",item.id.uid] : ["inspect",item.name]
         let data = try await CLI.run(item.id.scope.engine.command, args)
-        guard let raw = try objects(data).first else { throw Failure("Configurazione assente.") }
+        guard let raw = try objects(data).first else { throw Failure("Configuration missing.") }
         if !docker {
             guard try appleRows(data,item.id.scope).first?.id == item.id else { throw Failure("Apple container replaced.") }
             let config = raw["configuration"] as? Object ?? [:]

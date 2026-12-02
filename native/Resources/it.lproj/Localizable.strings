@@ -246,3 +246,4 @@
 "Loading the image…" = "Caricamento dell’immagine…";
 "Importing the file system as %@…" = "Importazione del file system come %@…";
 "Unsupported format." = "Formato non supportato.";
+"Configuration missing." = "Configurazione assente.";
