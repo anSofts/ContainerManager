@@ -28,16 +28,16 @@ public partial class SettingsWindow : Window
             }
             catch (Failure failure)
             {
-                location = custom is null ? "Mancante" : failure.Message;
+                location = custom is null ? UiText.Missing : failure.Message;
             }
-            return new ToolRow(engine.Title(), command, location, custom is null ? "Rilevato automaticamente" : "Percorso scelto");
+            return new ToolRow(engine.Title(), command, location, custom is null ? UiText.DetectedAutomatically : UiText.ChosenPath);
         }).ToList();
     }
 
     private void OnChoose(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not ToolRow row) return;
-        var dialog = new OpenFileDialog { Title = "Scegli " + row.Command + ".exe", Filter = "Programmi (*.exe)|*.exe", FileName = row.Command + ".exe" };
+        var dialog = new OpenFileDialog { Title = Localized.F(UiText.ChooseProgram, row.Command + ".exe"), Filter = UiText.ProgramsFilter + "|*.exe", FileName = row.Command + ".exe" };
         if (dialog.ShowDialog(this) != true) return;
         ToolSettings.SetExecutable(row.Command, dialog.FileName);
         Fill();

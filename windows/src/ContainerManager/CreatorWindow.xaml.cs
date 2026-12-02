@@ -49,7 +49,7 @@ public partial class CreatorWindow : Window
     {
         InitializeComponent();
         this.scope = scope;
-        TargetText.Text = "Destinazione: " + scope.Title;
+        TargetText.Text = Localized.F(UiText.Destination, scope.Title);
         NoteText.Text = note;
         NoteCard.Show(note.Length > 0);
         ImageBox.Text = initial.Image;
@@ -82,7 +82,7 @@ public partial class CreatorWindow : Window
     private void UpdateCreate()
     {
         CreateButton.IsEnabled = !Running && ImageBox.Text.Trim().Length > 0;
-        CancelButton.Content = Running ? "Interrompi" : "Annulla";
+        CancelButton.Content = Running ? UiText.Stopping : UiText.Cancel;
         Form.IsEnabled = !Running;
         Busy.Show(Running);
     }
@@ -122,7 +122,7 @@ public partial class CreatorWindow : Window
     private void OnPickFolder(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not VolumeRow row) return;
-        var dialog = new OpenFolderDialog { Title = "Cartella da montare nel container" };
+        var dialog = new OpenFolderDialog { Title = UiText.FolderToMount };
         if (dialog.ShowDialog(this) == true) row.Source = dialog.FolderName;
     }
 
@@ -158,7 +158,7 @@ public partial class CreatorWindow : Window
         var token = work.Token;
         UpdateCreate();
         var pump = Ui.Pump(buffer, OutputBox);
-        const string stopped = "Interrotto. Se il container era già stato creato, comparirà nell’elenco dopo l’aggiornamento.";
+        var stopped = UiText.CreateStopped;
         try
         {
             var id = await Backend.CreateAsync(request, scope, buffer.Append, token);

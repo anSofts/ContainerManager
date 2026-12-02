@@ -70,10 +70,9 @@ public partial class InspectorView : UserControl
         if (BackupOf is { } original)
         {
             BackupCard.Show(true);
-            BackupTitle.Text = $"Backup creato dalla modifica di «{original}»";
-            BackupText.Text = $"È il container originale prima della modifica. Condivide i volumi con «{original}»: non eseguirli insieme. " +
-                              $"Per ripristinarlo, ferma prima «{original}», che verrà conservato come «{original}.cm-replaced-…».";
-            RestoreButton.Content = $"Ripristina come «{original}»…";
+            BackupTitle.Text = Localized.F(UiText.BackupTitle, original);
+            BackupText.Text = Localized.F(UiText.BackupText, original);
+            RestoreButton.Content = Localized.F(UiText.RestoreAs, original);
         }
         else BackupCard.Show(false);
         UpdateButtons();
@@ -111,9 +110,9 @@ public partial class InspectorView : UserControl
     }
 
     private bool ConfirmBackupStart() =>
-        BackupOf is not { } original || Ui.Confirm(Owner, "Avviare il backup?",
-            $"«{Item.Name}» condivide i volumi con «{original}». Se entrambi sono in esecuzione, i dati sui volumi possono corrompersi.",
-            "Avviare comunque");
+        BackupOf is not { } original || Ui.Confirm(Owner, UiText.StartBackupTitle,
+            Localized.F(UiText.StartBackupText, Item.Name, original),
+            UiText.StartAnyway);
 
     private void OnStart(object sender, RoutedEventArgs e)
     {
@@ -144,7 +143,7 @@ public partial class InspectorView : UserControl
     {
         if (!int.TryParse(ReplicaBox.Text, out var count) || count < 0) return;
         var item = Item;
-        if (!Ui.Confirm(Owner, "Modifica repliche", $"{item.Id.Scope.Title} › {item.Name} · {item.Replicas} → {count}", "Applicare")) return;
+        if (!Ui.Confirm(Owner, UiText.ChangeReplicasTitle, $"{item.Id.Scope.Title} › {item.Name} · {item.Replicas} → {count}", UiText.Apply)) return;
         Run(() => Backend.ScaleAsync(item, count));
     }
 
@@ -152,15 +151,15 @@ public partial class InspectorView : UserControl
     {
         if (BackupOf is not { } original) return;
         var item = Item;
-        if (!Ui.Confirm(Owner, "Ripristinare il backup?",
-                $"{item.Id.Scope.Title} › «{item.Name}» tornerà a chiamarsi «{original}». Entrambi i container devono essere fermi.", "Ripristinare"))
+        if (!Ui.Confirm(Owner, UiText.RestoreBackupTitle,
+                Localized.F(UiText.RestoreBackupText, item.Id.Scope.Title, item.Name, original), UiText.Restore))
             return;
         Run(async () =>
         {
             var replaced = await Backend.RestoreBackupAsync(item);
             ShowNotice(replaced.Length == 0
-                ? $"Ripristinato come «{original}»."
-                : $"Ripristinato. Il container modificato è conservato come «{replaced}».");
+                ? Localized.F(UiText.RestoredAs, original)
+                : Localized.F(UiText.RestoredKeeping, replaced));
         });
     }
 
@@ -220,7 +219,7 @@ public partial class InspectorView : UserControl
     private static List<string> Entries(IEnumerable<string> values)
     {
         var list = values.ToList();
-        return list.Count == 0 ? ["Nessuno"] : list;
+        return list.Count == 0 ? [UiText.None] : list;
     }
 
     private static CancellationTokenSource Restart(CancellationTokenSource? previous)

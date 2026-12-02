@@ -30,7 +30,7 @@ public static partial class Backend
     /// </summary>
     internal static async Task EnsurePortFreeAsync(string port, Scope scope, string excluding, CancellationToken cancellation)
     {
-        if (!ushort.TryParse(port, out var number) || number == 0) throw new Failure("Porta non valida.");
+        if (!ushort.TryParse(port, out var number) || number == 0) throw new Failure(Messages.InvalidPort);
         var command = scope.Engine.Command();
         var ids = Lines(await Cli.RunAsync(command, [.. scope.EngineArgs, "ps", "-q", "--no-trunc"], cancellation: cancellation))
             .Where(id => id != excluding).ToList();
@@ -42,12 +42,12 @@ public static partial class Backend
                 if (bindings is not null && bindings.Any(pair => pair.Value.Objects().Any(binding => binding["HostPort"].S() == port)))
                 {
                     var name = (row["Name"].S() ?? "").Trim('/');
-                    throw new Failure($"La porta {port} è già pubblicata dal container in esecuzione «{name}». Nulla è stato modificato.");
+                    throw Failure.Of(Messages.PortPublishedBy, port, name);
                 }
             }
         }
         if (!HostPortAvailable(number))
-            throw new Failure($"La porta 127.0.0.1:{port} è già in uso su questo PC. Nulla è stato modificato.");
+            throw Failure.Of(Messages.PortInUse, port);
     }
 
     /// <summary>
@@ -88,21 +88,21 @@ public static partial class Backend
     public static async Task<string> RestoreBackupAsync(Resource backup, CancellationToken cancellation = default)
     {
         if (backup.Id.Scope.Engine != Engine.Docker || BackupOriginal(backup.Name) is not { } original)
-            throw new Failure("Non è un backup creato dall’editor.");
+            throw new Failure(Messages.NotABackup);
         var prefix = backup.Id.Scope.EngineArgs;
         var row = Json.ParseObjects(await Cli.RunAsync("docker", [.. prefix, "inspect", "--type", "container", backup.Id.Uid], cancellation: cancellation)).FirstOrDefault();
         if (row is null || row["Id"].S() != backup.Id.Uid || row["Name"].S() != "/" + backup.Name)
-            throw new Failure("Backup cambiato. Aggiorna l’elenco.");
-        if (row["State"]?["Running"].B() == true) throw new Failure("Ferma il backup prima di ripristinarlo.");
+            throw new Failure(Messages.BackupChanged);
+        if (row["State"]?["Running"].B() == true) throw new Failure(Messages.StopBackupFirst);
         // Exact name match: `docker inspect <name>` would also accept an ID prefix.
         var pattern = "^/" + Regex.Escape(original) + "$";
         var holders = Lines(await Cli.RunAsync("docker", [.. prefix, "ps", "-a", "--no-trunc", "--filter", "name=" + pattern, "--format", "{{.ID}} {{.State}}"], cancellation: cancellation))
             .Select(line => line.Split(' ')).ToList();
-        if (holders.Count > 1) throw new Failure($"Più container corrispondono a «{original}». Ripristino annullato.");
+        if (holders.Count > 1) throw Failure.Of(Messages.SeveralHolders, original);
         var replaced = "";
         if (holders.FirstOrDefault() is { Length: 2 } holder)
         {
-            if (holder[1] == "running") throw new Failure($"Ferma «{original}» prima di ripristinare il backup: condividono i volumi.");
+            if (holder[1] == "running") throw Failure.Of(Messages.StopHolderFirst, original);
             replaced = original + ".cm-replaced-" + Token()[..8];
             await Cli.RunAsync("docker", [.. prefix, "rename", holder[0], replaced], cancellation: cancellation);
             try
@@ -118,7 +118,7 @@ public static partial class Backend
                 catch (Failure)
                 {
                 }
-                throw new Failure("Ripristino non riuscito; nomi lasciati invariati. " + error.Message);
+                throw Failure.Of(Messages.RestoreFailed, error.Message);
             }
         }
         else

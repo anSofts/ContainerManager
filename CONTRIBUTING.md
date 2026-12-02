@@ -38,6 +38,15 @@ The tests never need a real engine: `core/tests/FakeCli` stands in for `docker`,
 CONTAINERMANAGER_SELFTEST=/tmp/screens linux/build/containermanager
 ```
 
+## Translations
+
+The Windows and Linux apps are in English, with an Italian translation used on Italian systems. Texts live in two resource catalogs in `core/ManagerCore`:
+
+- `Messages.resx` / `Messages.it.resx`: messages from the engine logic (errors, progress);
+- `UiText.resx` / `UiText.it.resx`: labels, buttons and prompts of both interfaces.
+
+Add a text to the English file and to every translation with the same key; `{0}`, `{1}`… placeholders must match (`LocalizationTests` checks it). A new language is a new `*.xx.resx` pair. To try a language without changing the system one, set `CONTAINERMANAGER_LANGUAGE`, e.g. `CONTAINERMANAGER_LANGUAGE=en`.
+
 ## Pull requests
 
 - `main` is protected: every change goes through a pull request, and the Windows and Linux checks must pass before merging.

@@ -14,17 +14,16 @@ internal sealed class SettingsDialog
     public SettingsDialog(System.Action changed)
     {
         this.changed = changed;
-        dialog.SetTitle("Impostazioni");
+        dialog.SetTitle(UiText.Settings);
         var page = Adw.PreferencesPage.New();
-        page.SetTitle("Programmi");
+        page.SetTitle(UiText.Programs);
         page.SetIconName("utilities-terminal-symbolic");
-        group.SetTitle("Programmi a riga di comando");
-        group.SetDescription("L’app usa le CLI ufficiali dei motori. Di norma le trova da sola nel PATH e nei percorsi standard; " +
-                             "indica un percorso solo se si trovano altrove.");
+        group.SetTitle(UiText.CommandLinePrograms);
+        group.SetDescription(UiText.ProgramsText);
         page.Add(group);
         var keys = Adw.PreferencesGroup.New();
-        keys.SetTitle("Scorciatoie");
-        keys.SetDescription("Ctrl+1/2/3 motore · F5 o Ctrl+R aggiorna · Ctrl+N crea container · Ctrl+O aggiungi da file · Ctrl+, impostazioni.");
+        keys.SetTitle(UiText.Shortcuts);
+        keys.SetDescription(UiText.ShortcutsText);
         page.Add(keys);
         dialog.Add(page);
         dialog.OnClosed += (_, _) => this.changed();
@@ -50,19 +49,19 @@ internal sealed class SettingsDialog
             }
             catch (Failure failure)
             {
-                location = custom is null ? "Mancante" : failure.Message;
+                location = custom is null ? UiText.Missing : failure.Message;
             }
             var row = Adw.ActionRow.New();
             row.SetUseMarkup(false);
             row.SetTitle($"{command} · {engine.Title()}");
-            row.SetSubtitle(location + (custom is null ? " (rilevato automaticamente)" : " (percorso scelto)"));
+            row.SetSubtitle(location + " · " + (custom is null ? UiText.DetectedAutomatically : UiText.ChosenPath));
             row.SetSubtitleSelectable(true);
-            var choose = Gtk.Button.NewWithLabel("Scegli…");
+            var choose = Gtk.Button.NewWithLabel(UiText.Choose);
             choose.SetValign(Align.Center);
             choose.OnClicked += async (_, _) =>
             {
                 var chooser = FileDialog.New();
-                chooser.SetTitle("Scegli il programma " + command);
+                chooser.SetTitle(Localized.F(UiText.ChooseProgram, command));
                 try
                 {
                     var file = await chooser.OpenAsync(Ui.WindowOf(dialog));
@@ -75,7 +74,7 @@ internal sealed class SettingsDialog
                     // Dismissed.
                 }
             };
-            var automatic = Gtk.Button.NewWithLabel("Automatico");
+            var automatic = Gtk.Button.NewWithLabel(UiText.Automatic);
             automatic.SetValign(Align.Center);
             automatic.AddCssClass("flat");
             automatic.SetSensitive(custom is not null);

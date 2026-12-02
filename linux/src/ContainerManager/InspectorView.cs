@@ -15,7 +15,7 @@ internal sealed class InspectorView
     private readonly Label errorLabel = Ui.ErrorLabel();
     private readonly LogPane log = new();
     private readonly Label logError = Ui.ErrorLabel();
-    private readonly CheckButton follow = CheckButton.NewWithLabel("Segui log");
+    private readonly CheckButton follow = CheckButton.NewWithLabel(UiText.FollowLog);
     private readonly DropDown containerBox;
     private readonly List<Widget> actionButtons = [];
     private Button? startButton, stopButton, restartButton, restoreButton, editButton;
@@ -38,9 +38,9 @@ internal sealed class InspectorView
         this.refresh = refresh;
         containerBox = DropDown.NewFromStrings(item.Containers.ToArray());
 
-        stack.AddTitledWithIcon(Scrolled(statePage), "state", "Stato", "dialog-information-symbolic");
-        stack.AddTitledWithIcon(Scrolled(configPage), "config", "Configurazione", "emblem-system-symbolic");
-        stack.AddTitledWithIcon(LogPage(), "log", "Log", "utilities-terminal-symbolic");
+        stack.AddTitledWithIcon(Scrolled(statePage), "state", UiText.StateTab, "dialog-information-symbolic");
+        stack.AddTitledWithIcon(Scrolled(configPage), "config", UiText.ConfigurationTab, "emblem-system-symbolic");
+        stack.AddTitledWithIcon(LogPage(), "log", UiText.LogTab, "utilities-terminal-symbolic");
         stack.SetVexpand(true);
         stack.OnNotify += (_, e) =>
         {
@@ -114,20 +114,19 @@ internal sealed class InspectorView
         Clear(statePage);
         actionButtons.Clear();
         var info = Adw.PreferencesGroup.New();
-        info.Add(Ui.Detail("Tipo", Item.Id.Kind));
-        info.Add(Ui.Detail("Stato", Item.State));
-        info.Add(Ui.Detail("Immagine", Item.Image));
-        info.Add(Ui.Detail("Identificatore", Item.Id.Uid));
+        info.Add(Ui.Detail(UiText.Kind, Item.Id.Kind));
+        info.Add(Ui.Detail(UiText.State, Item.State));
+        info.Add(Ui.Detail(UiText.Image, Item.Image));
+        info.Add(Ui.Detail(UiText.Identifier, Item.Id.Uid));
         statePage.Append(info);
 
         if (BackupOf is { } original)
         {
             var backup = Adw.PreferencesGroup.New();
-            backup.SetTitle($"Backup creato dalla modifica di «{original}»");
+            backup.SetTitle(GLib.Markup.EscapeText(Localized.F(UiText.BackupTitle, original)));
             backup.SetDescription(GLib.Markup.EscapeText(
-                $"È il container originale prima della modifica. Condivide i volumi con «{original}»: non eseguirli insieme. " +
-                $"Per ripristinarlo, ferma prima «{original}», che verrà conservato come «{original}.cm-replaced-…»."));
-            restoreButton = Ui.Button($"Ripristina come «{original}»…", Restore, "pill");
+                Localized.F(UiText.BackupText, original)));
+            restoreButton = Ui.Button(Localized.F(UiText.RestoreAs, original), Restore, "pill");
             restoreButton.SetHalign(Align.Start);
             backup.Add(restoreButton);
             statePage.Append(backup);
@@ -138,9 +137,9 @@ internal sealed class InspectorView
         busy = Spinner.New();
         if (Item.Id.Scope.Engine.RunsContainers())
         {
-            startButton = Ui.Button("Avvia", () => Act("start"), "pill", "suggested-action");
-            stopButton = Ui.Button("Ferma", () => Act("stop"), "pill");
-            restartButton = Ui.Button("Riavvia", () => Act("restart"), "pill");
+            startButton = Ui.Button(UiText.Start, () => Act("start"), "pill", "suggested-action");
+            stopButton = Ui.Button(UiText.Stop, () => Act("stop"), "pill");
+            restartButton = Ui.Button(UiText.Restart, () => Act("restart"), "pill");
             actions.Append(startButton);
             actions.Append(stopButton);
             actions.Append(restartButton);
@@ -151,13 +150,13 @@ internal sealed class InspectorView
         {
             var group = Adw.PreferencesGroup.New();
             replicas = Adw.EntryRow.New();
-            replicas.SetTitle("Repliche");
+            replicas.SetTitle(UiText.Replicas);
             replicas.SetText(Item.Replicas.ToString());
             replicas.SetShowApplyButton(true);
             replicas.SetInputPurpose(InputPurpose.Digits);
             replicas.OnApply += (_, _) => Scale();
             group.Add(replicas);
-            group.SetDescription("Scrivi il nuovo numero e conferma con il pulsante di applicazione.");
+            group.SetDescription(UiText.ReplicasHint);
             statePage.Append(group);
             actionButtons.Add(replicas);
         }
@@ -190,9 +189,9 @@ internal sealed class InspectorView
     }
 
     private async Task<bool> ConfirmBackupStart() =>
-        BackupOf is not { } original || await Ui.Confirm(Widget, "Avviare il backup?",
-            $"«{Item.Name}» condivide i volumi con «{original}». Se entrambi sono in esecuzione, i dati sui volumi possono corrompersi.",
-            "Avvia comunque", destructive: true);
+        BackupOf is not { } original || await Ui.Confirm(Widget, UiText.StartBackupTitle,
+            Localized.F(UiText.StartBackupText, Item.Name, original),
+            UiText.StartAnyway, destructive: true);
 
     private async void Act(string action)
     {
@@ -205,12 +204,12 @@ internal sealed class InspectorView
     {
         if (replicas is null || !int.TryParse(replicas.GetText().Trim(), out var count) || count < 0)
         {
-            errorLabel.Set("Numero di repliche non valido.");
+            errorLabel.Set(UiText.InvalidReplicas);
             return;
         }
         if (count == Item.Replicas) return;
         var item = Item;
-        if (!await Ui.Confirm(Widget, "Modifica repliche", $"{item.Id.Scope.Title} › {item.Name} · {item.Replicas} → {count}", "Applica")) return;
+        if (!await Ui.Confirm(Widget, UiText.ChangeReplicasTitle, $"{item.Id.Scope.Title} › {item.Name} · {item.Replicas} → {count}", UiText.Apply)) return;
         Run(() => Backend.ScaleAsync(item, count));
     }
 
@@ -218,15 +217,15 @@ internal sealed class InspectorView
     {
         if (BackupOf is not { } original) return;
         var item = Item;
-        if (!await Ui.Confirm(Widget, "Ripristinare il backup?",
-                $"{item.Id.Scope.Title} › «{item.Name}» tornerà a chiamarsi «{original}». Entrambi i container devono essere fermi.", "Ripristina"))
+        if (!await Ui.Confirm(Widget, UiText.RestoreBackupTitle,
+                Localized.F(UiText.RestoreBackupText, item.Id.Scope.Title, item.Name, original), UiText.Restore))
             return;
         Run(async () =>
         {
             var replaced = await Backend.RestoreBackupAsync(item);
             ShowNotice(replaced.Length == 0
-                ? $"Ripristinato come «{original}»."
-                : $"Ripristinato. Il container modificato è conservato come «{replaced}».");
+                ? Localized.F(UiText.RestoredAs, original)
+                : Localized.F(UiText.RestoredKeeping, replaced));
         });
     }
 
@@ -242,9 +241,9 @@ internal sealed class InspectorView
         {
             Clear(configPage);
             var group = Adw.PreferencesGroup.New();
-            group.Add(Ui.Detail("Container", string.Join(", ", item.Containers)));
-            group.Add(Ui.Detail("Immagini", item.Image));
-            if (item.Id.Kind == "deployment") group.Add(Ui.Detail("Repliche desiderate", item.Replicas.ToString()));
+            group.Add(Ui.Detail(UiText.Containers, string.Join(", ", item.Containers)));
+            group.Add(Ui.Detail(UiText.Images, item.Image));
+            if (item.Id.Kind == "deployment") group.Add(Ui.Detail(UiText.DesiredReplicas, item.Replicas.ToString()));
             configPage.Append(group);
             return;
         }
@@ -263,10 +262,10 @@ internal sealed class InspectorView
             if (token.IsCancellationRequested || closed) return;
             details = result;
             Clear(configPage);
-            configPage.Append(Ui.List("Porte pubblicate", result.Ports));
-            configPage.Append(Ui.List("Ambiente", result.Variables.Select(v => v + " = ••••")));
-            configPage.Append(Ui.List("Volumi e mount", result.Mounts));
-            editButton = Ui.Button("Modifica…", Edit, "pill");
+            configPage.Append(Ui.List(UiText.PublishedPorts, result.Ports));
+            configPage.Append(Ui.List(UiText.Environment, result.Variables.Select(v => v + " = ••••")));
+            configPage.Append(Ui.List(UiText.VolumesAndMounts, result.Mounts));
+            editButton = Ui.Button(UiText.Edit, Edit, "pill");
             editButton.SetHalign(Align.Start);
             configPage.Append(editButton);
         }
@@ -297,7 +296,7 @@ internal sealed class InspectorView
         var bar = Ui.HBox(12);
         if (Item.Containers.Count > 0)
         {
-            bar.Append(Label.New("Container"));
+            bar.Append(Label.New(UiText.Container));
             containerBox.OnNotify += (_, e) =>
             {
                 if (e.Pspec.GetName() == "selected") UpdateLogs();
@@ -309,7 +308,7 @@ internal sealed class InspectorView
         var page = Ui.VBox(10);
         page.Append(bar);
         if (Item.Id.Kind == "deployment")
-            page.Append(Ui.Text("Log di un solo pod del deployment, scelto da kubectl. Per un pod preciso selezionalo nell’elenco.", "caption", "dim-label"));
+            page.Append(Ui.Text(UiText.DeploymentLogNote, "caption", "dim-label"));
         page.Append(logError);
         page.Append(log.Widget);
         page.SetMarginTop(6);

@@ -20,7 +20,7 @@ internal static class SelfTest
             {
                 await show();
                 await Task.Delay(1500);
-                if (!main.Snapshot(Path.Combine(folder, name + ".png"))) failures.Add(name + ": istantanea non salvata");
+                if (!main.Snapshot(Path.Combine(folder, name + ".png"))) failures.Add(name + ": snapshot not saved");
             }
             catch (Exception error)
             {
@@ -30,8 +30,8 @@ internal static class SelfTest
 
         // Wait for engine discovery and the first list.
         await Task.Delay(4000);
-        await Step("01-principale", () => Task.CompletedTask);
-        await Step("02-configurazione", () =>
+        await Step("01-main", () => Task.CompletedTask);
+        await Step("02-configuration", () =>
         {
             main.Inspector?.ShowTab("config");
             return Task.CompletedTask;
@@ -45,9 +45,9 @@ internal static class SelfTest
 
         var scope = main.Inspector?.Item.Id.Scope ?? new Scope(Engine.Docker, "default");
         CreatorDialog? creator = null;
-        await Step("04-nuovo-container", () =>
+        await Step("04-new-container", () =>
         {
-            creator = new CreatorDialog(scope, "Nota di esempio.", new NewContainer
+            creator = new CreatorDialog(scope, "Example note.", new NewContainer
             {
                 Image = "nginx:alpine",
                 Name = "web",
@@ -63,7 +63,7 @@ internal static class SelfTest
         if (main.Inspector?.Item is { } item && item.Id.Scope.Engine.RunsContainers())
         {
             EditorDialog? editor = null;
-            await Step("05-modifica", async () =>
+            await Step("05-edit", async () =>
             {
                 var config = await Backend.ConfigurationAsync(item);
                 editor = new EditorDialog(item, config, () => { });
@@ -73,7 +73,7 @@ internal static class SelfTest
         }
 
         SettingsDialog? settings = null;
-        await Step("06-impostazioni", () =>
+        await Step("06-settings", () =>
         {
             settings = new SettingsDialog(() => { });
             settings.Present(main.Root);
@@ -81,14 +81,14 @@ internal static class SelfTest
         });
         settings?.Close();
 
-        await Step("07-informazioni", () =>
+        await Step("07-about", () =>
         {
             main.Root.ActivateAction("win.about", null);
             return Task.CompletedTask;
         });
 
         foreach (var failure in failures) Console.Error.WriteLine("SELFTEST " + failure);
-        Console.Error.WriteLine(failures.Count == 0 ? "SELFTEST OK" : $"SELFTEST FALLITO ({failures.Count})");
+        Console.Error.WriteLine(failures.Count == 0 ? "SELFTEST OK" : $"SELFTEST FAILED ({failures.Count})");
         Environment.ExitCode = failures.Count == 0 ? 0 : 1;
         Cli.StopStreams();
         app.Quit();

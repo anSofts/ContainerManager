@@ -26,8 +26,8 @@ internal sealed class CreatorDialog
     private readonly List<VolumeLine> volumeLines = [];
     private readonly LogPane output = new(120);
     private readonly Label error = Ui.ErrorLabel();
-    private readonly Button createButton = Gtk.Button.NewWithLabel("Crea");
-    private readonly Button cancelButton = Gtk.Button.NewWithLabel("Annulla");
+    private readonly Button createButton = Gtk.Button.NewWithLabel(UiText.Create);
+    private readonly Button cancelButton = Gtk.Button.NewWithLabel(UiText.Cancel);
     private readonly Spinner busy = Spinner.New();
     private readonly Box form = Ui.VBox(18);
     private CancellationTokenSource? work;
@@ -36,7 +36,7 @@ internal sealed class CreatorDialog
     {
         this.scope = scope;
         this.created = created;
-        dialog.SetTitle("Nuovo container");
+        dialog.SetTitle(UiText.NewContainer);
         dialog.SetContentWidth(640);
         dialog.SetContentHeight(680);
 
@@ -54,7 +54,7 @@ internal sealed class CreatorDialog
         header.PackEnd(createButton);
         header.PackEnd(busy);
 
-        form.Append(Ui.Text("Destinazione: " + scope.Title, "dim-label"));
+        form.Append(Ui.Text(Localized.F(UiText.Destination, scope.Title), "dim-label"));
         if (note.Length > 0)
         {
             var icon = Image.NewFromIconName("dialog-information-symbolic");
@@ -71,31 +71,31 @@ internal sealed class CreatorDialog
         }
 
         var imageGroup = Adw.PreferencesGroup.New();
-        imageGroup.SetTitle("Immagine");
-        image.SetTitle("Immagine (es. nginx:alpine)");
+        imageGroup.SetTitle(UiText.ImageSection);
+        image.SetTitle(UiText.ImageField);
         image.SetText(initial.Image);
         image.OnChanged += (_, _) => UpdateButtons();
-        name.SetTitle("Nome (facoltativo)");
+        name.SetTitle(UiText.NameField);
         name.SetText(initial.Name);
-        command.SetTitle("Comando (facoltativo, es. /bin/sh -c \"sleep infinity\")");
+        command.SetTitle(UiText.CommandField);
         command.SetText(initial.Command);
         imageGroup.Add(image);
         imageGroup.Add(name);
         imageGroup.Add(command);
         form.Append(imageGroup);
 
-        localOnly.SetTitle("Raggiungibile solo da questo computer");
-        localOnly.SetSubtitle("Pubblica le porte su 127.0.0.1");
+        localOnly.SetTitle(UiText.LocalOnlyTitle);
+        localOnly.SetSubtitle(UiText.LocalOnlySubtitle);
         localOnly.SetActive(initial.LocalOnly);
-        form.Append(Section("Porte", "Aggiungi porta", AddPort, ports, localOnly));
+        form.Append(Section(UiText.Ports, UiText.AddPort, AddPort, ports, localOnly));
 
-        form.Append(Section("Variabili d’ambiente", "Aggiungi variabile", AddVariable, variables, null,
-            "I valori passano al motore tramite un file temporaneo leggibile solo dal tuo utente, mai sulla riga di comando."));
-        form.Append(Section("Volumi", "Aggiungi volume", AddVolume, volumes, null,
-            "Un volume con nome o una cartella di questo computer (percorso assoluto)."));
+        form.Append(Section(UiText.Variables, UiText.AddVariable, AddVariable, variables, null,
+            UiText.VariablesNote));
+        form.Append(Section(UiText.Volumes, UiText.AddVolume, AddVolume, volumes, null,
+            UiText.VolumesNote));
 
         var startGroup = Adw.PreferencesGroup.New();
-        start.SetTitle("Avvia dopo la creazione");
+        start.SetTitle(UiText.StartAfterCreate);
         start.SetActive(initial.Start);
         startGroup.Add(start);
         form.Append(startGroup);
@@ -193,14 +193,14 @@ internal sealed class CreatorDialog
 
     private void AddPort(NewContainer.Port value, bool focus)
     {
-        var host = Field("8080", "Porta su questo computer", 6);
-        var inner = Field("80", "Porta nel container", 6);
+        var host = Field("8080", UiText.HostPort, 6);
+        var inner = Field("80", UiText.ContainerPort, 6);
         var udp = CheckButton.NewWithLabel("UDP");
         host.SetText(value.Host);
         inner.SetText(value.Container);
         udp.SetActive(value.Udp);
         PortLine? line = null;
-        var remove = Ui.IconButton("user-trash-symbolic", "Rimuovi", () => Remove(ports, portLines, line!));
+        var remove = Ui.IconButton("user-trash-symbolic", UiText.Remove, () => Remove(ports, portLines, line!));
         line = new PortLine(Line(host, Arrow(), inner, udp, remove), host, inner, udp);
         portLines.Add(line);
         ports.Append(line.Row);
@@ -212,15 +212,15 @@ internal sealed class CreatorDialog
 
     private void AddVariable(NewContainer.Variable initial, bool focus)
     {
-        var key = Field("NOME", "Nome della variabile", 12);
+        var key = Field(UiText.VariablePlaceholder, UiText.VariableName, 12);
         key.SetText(initial.Name);
         var value = PasswordEntry.New();
         value.SetText(initial.Value);
         value.SetShowPeekIcon(true);
         value.SetHexpand(true);
-        value.SetTooltipText("Valore");
+        value.SetTooltipText(UiText.Value);
         VariableLine? line = null;
-        var remove = Ui.IconButton("user-trash-symbolic", "Rimuovi", () => Remove(variables, variableLines, line!));
+        var remove = Ui.IconButton("user-trash-symbolic", UiText.Remove, () => Remove(variables, variableLines, line!));
         line = new VariableLine(Line(key, value, remove), key, value);
         variableLines.Add(line);
         variables.Append(line.Row);
@@ -232,16 +232,16 @@ internal sealed class CreatorDialog
 
     private void AddVolume(NewContainer.Volume initial, bool focus)
     {
-        var source = Field("nome-volume o /percorso", "Volume con nome o cartella di questo computer", 14);
-        var target = Field("/data", "Percorso nel container", 10);
-        var readOnly = CheckButton.NewWithLabel("Sola lettura");
+        var source = Field(UiText.VolumePlaceholderUnix, UiText.VolumeOrFolderTip, 14);
+        var target = Field("/data", UiText.PathInContainer, 10);
+        var readOnly = CheckButton.NewWithLabel(UiText.ReadOnly);
         source.SetText(initial.Source);
         target.SetText(initial.Target);
         readOnly.SetActive(initial.ReadOnly);
-        var folder = Ui.IconButton("folder-open-symbolic", "Scegli una cartella…", async () =>
+        var folder = Ui.IconButton("folder-open-symbolic", UiText.ChooseFolder, async () =>
         {
             var chooser = FileDialog.New();
-            chooser.SetTitle("Cartella da montare nel container");
+            chooser.SetTitle(UiText.FolderToMount);
             try
             {
                 var picked = await chooser.SelectFolderAsync(Ui.WindowOf(dialog));
@@ -253,7 +253,7 @@ internal sealed class CreatorDialog
             }
         });
         VolumeLine? line = null;
-        var remove = Ui.IconButton("user-trash-symbolic", "Rimuovi", () => Remove(volumes, volumeLines, line!));
+        var remove = Ui.IconButton("user-trash-symbolic", UiText.Remove, () => Remove(volumes, volumeLines, line!));
         line = new VolumeLine(Line(source, folder, Arrow(), target, readOnly, remove), source, target, readOnly);
         volumeLines.Add(line);
         volumes.Append(line.Row);
@@ -291,7 +291,7 @@ internal sealed class CreatorDialog
     {
         var running = work is not null;
         createButton.SetSensitive(!running && image.GetText().Trim().Length > 0);
-        cancelButton.SetLabel(running ? "Interrompi" : "Annulla");
+        cancelButton.SetLabel(running ? UiText.Stopping : UiText.Cancel);
         form.SetSensitive(!running);
         busy.SetSpinning(running);
         busy.SetVisible(running);
@@ -319,7 +319,7 @@ internal sealed class CreatorDialog
         var token = source.Token;
         UpdateButtons();
         var ticker = output.Follow(buffer);
-        const string stopped = "Interrotto. Se il container era già stato creato, comparirà nell’elenco dopo l’aggiornamento.";
+        var stopped = UiText.CreateStopped;
         try
         {
             var id = await Backend.CreateAsync(request, scope, buffer.Append, token);

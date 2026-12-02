@@ -1,6 +1,6 @@
 # ContainerManager (Linux)
 
-App nativa GNOME (GTK4 + libadwaita, .NET 9) per gestire container **Docker**, **Podman** e risorse **Kubernetes**. È il terzo porting dell'app macOS in [`native/`](../native/README.md), dopo quello per Windows in [`windows/`](../windows/README.md): condivide con Windows la logica in [`core/`](../core) e ha la stessa interfaccia in italiano. I motori restano esterni: l'app usa le CLI ufficiali (`docker`, `podman`, `kubectl`) con argomenti separati e output JSON, senza servizi residenti e senza privilegi di root.
+App nativa GNOME (GTK4 + libadwaita, .NET 9) per gestire container **Docker**, **Podman** e risorse **Kubernetes**. È il terzo porting dell'app macOS in [`native/`](../native/README.md), dopo quello per Windows in [`windows/`](../windows/README.md): condivide con Windows la logica in [`core/`](../core) e ha la interfaccia in inglese e in italiano (scelta dalla lingua del sistema). I motori restano esterni: l'app usa le CLI ufficiali (`docker`, `podman`, `kubectl`) con argomenti separati e output JSON, senza servizi residenti e senza privilegi di root.
 
 ## Installare
 

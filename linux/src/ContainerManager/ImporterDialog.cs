@@ -21,8 +21,8 @@ internal sealed class ImporterDialog
     private readonly Spinner analyzing = Spinner.New();
     private readonly LogPane output = new(100);
     private readonly Label error = Ui.ErrorLabel();
-    private readonly Button startButton = Gtk.Button.NewWithLabel("Importa e continua…");
-    private readonly Button cancelButton = Gtk.Button.NewWithLabel("Annulla");
+    private readonly Button startButton = Gtk.Button.NewWithLabel(UiText.ImportAndContinue);
+    private readonly Button cancelButton = Gtk.Button.NewWithLabel(UiText.Cancel);
     private readonly Spinner busy = Spinner.New();
     private ImportPlan? plan;
     private CancellationTokenSource? work;
@@ -33,7 +33,7 @@ internal sealed class ImporterDialog
         this.path = path;
         this.scope = scope;
         this.loaded = loaded;
-        dialog.SetTitle("Aggiungi container");
+        dialog.SetTitle(UiText.AddContainer);
         dialog.SetContentWidth(580);
         dialog.SetContentHeight(460);
 
@@ -60,12 +60,12 @@ internal sealed class ImporterDialog
         analyzing.SetSpinning(true);
         fileRow.AddSuffix(analyzing);
         group.Add(fileRow);
-        reference.SetTitle("Nome della nuova immagine");
+        reference.SetTitle(UiText.NewImageName);
         reference.SetVisible(false);
         group.Add(reference);
 
         var body = Ui.VBox(12);
-        body.Append(Ui.Text("Destinazione: " + scope.Title, "dim-label"));
+        body.Append(Ui.Text(Localized.F(UiText.Destination, scope.Title), "dim-label"));
         body.Append(group);
         body.Append(summary);
         body.Append(nested);
@@ -101,13 +101,13 @@ internal sealed class ImporterDialog
             var found = await Backend.AnalyzeImportAsync(path, analysis.Token);
             plan = found;
             summary.Set(found.Summary);
-            nested.Set(found.Nested is null ? "" : "Archivio interno: " + found.Nested);
+            nested.Set(found.Nested is null ? "" : Localized.F(UiText.NestedArchive, found.Nested));
             reference.SetVisible(found.Kind == ImportKind.Filesystem);
             reference.SetText(Backend.SuggestedReference(path));
-            startButton.SetLabel(found.Kind == ImportKind.Image ? "Carica e continua…" : "Importa e continua…");
+            startButton.SetLabel(found.Kind == ImportKind.Image ? UiText.LoadAndContinue : UiText.ImportAndContinue);
             if (found.Kind == ImportKind.Compose) error.Set(Backend.ComposeUnsupported);
-            else if (!scope.Engine.RunsContainers()) error.Set("Seleziona Docker o Podman: Kubernetes prende le immagini da un registro.");
-            else if (scope.Context.Length == 0) error.Set("Nessun contesto disponibile per " + scope.Engine.Title() + ".");
+            else if (!scope.Engine.RunsContainers()) error.Set(UiText.SelectDockerOrPodman);
+            else if (scope.Context.Length == 0) error.Set(Localized.F(UiText.NoContextFor, scope.Engine.Title()));
             else startButton.SetSensitive(true);
         }
         catch (Failure failure)
@@ -123,7 +123,7 @@ internal sealed class ImporterDialog
 
     private void SetRunning(bool running)
     {
-        cancelButton.SetLabel(running ? "Interrompi" : "Annulla");
+        cancelButton.SetLabel(running ? UiText.Stopping : UiText.Cancel);
         startButton.SetSensitive(!running && plan is not null);
         reference.SetSensitive(!running);
         busy.SetSpinning(running);
@@ -153,7 +153,7 @@ internal sealed class ImporterDialog
         }
         catch (Exception failure) when (failure is Failure or OperationCanceledException or IOException or UnauthorizedAccessException)
         {
-            error.Set(token.IsCancellationRequested ? "Interrotto. L’immagine potrebbe essere stata caricata solo in parte." : failure.Message);
+            error.Set(token.IsCancellationRequested ? UiText.ImportStopped : failure.Message);
         }
         ticker.Stop();
         output.Show(buffer.Snapshot());

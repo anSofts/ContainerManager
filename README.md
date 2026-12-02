@@ -17,7 +17,12 @@ Most container GUIs are large Electron apps with a background service of their o
 | Windows 10 1809+ / 11 (x64, ARM64) | [`windows/`](windows/README.md) · WPF, Fluent | Docker, Podman, Kubernetes | [Windows release](https://github.com/anSofts/ContainerManager/releases/tag/windows-v0.1.0) |
 | Linux with GTK 4.14+ / libadwaita 1.5+ (x64, ARM64) | [`linux/`](linux/README.md) · GTK4 + libadwaita | Docker, Podman, Kubernetes | [Linux release](https://github.com/anSofts/ContainerManager/releases/tag/linux-v0.1.0) |
 
-> The interface is currently in Italian; English is on the way.
+| Windows | Linux (GNOME) |
+| --- | --- |
+| ![ContainerManager on Windows](docs/screenshots/windows-main.png) | ![ContainerManager on Linux](docs/screenshots/linux-main.png) |
+| ![Following logs on Windows, with a secret masked](docs/screenshots/windows-logs.png) | ![Container configuration on Linux](docs/screenshots/linux-configuration.png) |
+
+**Languages:** English and Italian, chosen from the system language (Windows and Linux; the macOS app is in Italian for now). Set `CONTAINERMANAGER_LANGUAGE=en` or `it` to choose one explicitly.
 
 ## Features
 

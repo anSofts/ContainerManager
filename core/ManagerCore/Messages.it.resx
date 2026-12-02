@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>  <data name="AccessDenied" xml:space="preserve"><value>Accesso negato da {0}. Verifica permessi e credenziali.</value></data>
+  <data name="AddVolume" xml:space="preserve"><value>Aggiungi volume {0} → {1} (lettura/scrittura)</value></data>
+  <data name="AutoRemoveRestart" xml:space="preserve"><value>Rimozione o avvio automatico incompatibili con il ripristino.</value></data>
+  <data name="BackupChanged" xml:space="preserve"><value>Backup cambiato. Aggiorna l’elenco.</value></data>
+  <data name="BindExampleUnix" xml:space="preserve"><value>un percorso assoluto, per esempio /home/utente/dati</value></data>
+  <data name="BindExampleWindows" xml:space="preserve"><value>un percorso assoluto di Windows, per esempio C:\dati</value></data>
+  <data name="CannotStart" xml:space="preserve"><value>Impossibile avviare {0}: {1}</value></data>
+  <data name="ClusterUnreachable" xml:space="preserve"><value>Cluster o endpoint di {0} non raggiungibile: controlla rete, VPN e contesto selezionato.</value></data>
+  <data name="ComposeResource" xml:space="preserve"><value>Risorsa Compose. Aggiorna il servizio nel file Compose.</value></data>
+  <data name="ComposeUnsupported" xml:space="preserve"><value>I progetti Compose non sono ancora supportati: avviali con «docker compose up -d» nella loro cartella.</value></data>
+  <data name="ConfigurationChanged" xml:space="preserve"><value>Configurazione cambiata. Riapri l’anteprima.</value></data>
+  <data name="ConfiguredPathNotExecutable" xml:space="preserve"><value>Percorso configurato non eseguibile: {0}</value></data>
+  <data name="Converting" xml:space="preserve"><value>Conversione in archivio tar…</value></data>
+  <data name="CopyInspectUnavailable" xml:space="preserve"><value>Ispezione della copia non disponibile.</value></data>
+  <data name="CopyNotConfirmed" xml:space="preserve"><value>Creazione della copia non confermata.</value></data>
+  <data name="CopyRemoved" xml:space="preserve"><value>{0} Copia e snapshot rimossi, originale invariato.</value></data>
+  <data name="CreatingFrom" xml:space="preserve"><value>Creazione da {0}…</value></data>
+  <data name="CustomNetwork" xml:space="preserve"><value>La rete personalizzata richiede la configurazione originale.</value></data>
+  <data name="DeploymentChanged" xml:space="preserve"><value>Deployment cambiato. Aggiorna prima di modificare le repliche.</value></data>
+  <data name="DestinationMounted" xml:space="preserve"><value>Destinazione già montata. Il volume esistente viene conservato.</value></data>
+  <data name="DockerListIncompatible" xml:space="preserve"><value>Elenco Docker incompatibile.</value></data>
+  <data name="DockerRefusedCopy" xml:space="preserve"><value>Docker ha rifiutato la copia: {0}</value></data>
+  <data name="Done" xml:space="preserve"><value>Fatto.</value></data>
+  <data name="EditInterrupted" xml:space="preserve"><value>Modifica interrotta.</value></data>
+  <data name="EngineChangedCopy" xml:space="preserve"><value>Il motore ha modificato impostazioni della copia ({0}).</value></data>
+  <data name="EngineUnreachable" xml:space="preserve"><value>Motore o endpoint {0} non raggiungibile. Verifica che sia avviato.</value></data>
+  <data name="ExitCode" xml:space="preserve"><value>{0} (uscita {1}) {2}</value></data>
+  <data name="ExpectedJsonArray" xml:space="preserve"><value>Atteso un array JSON.</value></data>
+  <data name="Extracting" xml:space="preserve"><value>Estrazione di {0}…</value></data>
+  <data name="ExtractionFailed" xml:space="preserve"><value>Estrazione non riuscita.</value></data>
+  <data name="FileNotFound" xml:space="preserve"><value>File non trovato: {0}</value></data>
+  <data name="FolderMissing" xml:space="preserve"><value>La cartella {0} non esiste su questo computer.</value></data>
+  <data name="GovernedByKubernetes" xml:space="preserve"><value>Configurazione governata da Kubernetes.</value></data>
+  <data name="HostPortTwice" xml:space="preserve"><value>La porta host {0} è indicata due volte.</value></data>
+  <data name="ImportingAs" xml:space="preserve"><value>Importazione del file system come {0}…</value></data>
+  <data name="InspectIncompatible" xml:space="preserve"><value>Ispezione del container incompatibile.</value></data>
+  <data name="InvalidApiVersion" xml:space="preserve"><value>Versione API Docker non valida.</value></data>
+  <data name="InvalidImage" xml:space="preserve"><value>Indica un’immagine valida, per esempio nginx:alpine.</value></data>
+  <data name="InvalidImageName" xml:space="preserve"><value>Nome dell’immagine non valido, per esempio cm-import/app:latest.</value></data>
+  <data name="InvalidName" xml:space="preserve"><value>Il nome può contenere lettere, cifre, punto, trattino e trattino basso.</value></data>
+  <data name="InvalidPort" xml:space="preserve"><value>Porta non valida.</value></data>
+  <data name="InvalidReplicas" xml:space="preserve"><value>Numero di repliche non valido.</value></data>
+  <data name="InvalidVariable" xml:space="preserve"><value>Variabile «{0}» non valida: nome alfanumerico, valore su una sola riga.</value></data>
+  <data name="InvalidVariableChange" xml:space="preserve"><value>Nome o valore della variabile non valido.</value></data>
+  <data name="InvalidVolumeChange" xml:space="preserve"><value>Indica un volume nominato e un percorso assoluto nel container.</value></data>
+  <data name="InvalidVolumeSource" xml:space="preserve"><value>Sorgente del volume non valida: un nome di volume o {0}.</value></data>
+  <data name="InvalidVolumeTarget" xml:space="preserve"><value>La destinazione del volume deve essere un percorso assoluto nel container.</value></data>
+  <data name="KubernetesIdentityIncomplete" xml:space="preserve"><value>Identità Kubernetes incompleta.</value></data>
+  <data name="KubernetesNoFiles" xml:space="preserve"><value>Kubernetes non carica immagini da file: usa un registro.</value></data>
+  <data name="KubernetesResponseIncompatible" xml:space="preserve"><value>Risposta Kubernetes incompatibile.</value></data>
+  <data name="KubernetesUseManifest" xml:space="preserve"><value>Per Kubernetes crea le risorse con un manifest.</value></data>
+  <data name="LineHidden" xml:space="preserve"><value>[riga riservata]</value></data>
+  <data name="LoadingImage" xml:space="preserve"><value>Caricamento dell’immagine…</value></data>
+  <data name="LocalPodman" xml:space="preserve"><value>Locale</value></data>
+  <data name="LongLineOmitted" xml:space="preserve"><value>[riga lunga omessa]</value></data>
+  <data name="ManualRestoreNeeded" xml:space="preserve"><value>Ripristino manuale necessario: originale {0}, copia {1}.</value></data>
+  <data name="NamespaceListIncompatible" xml:space="preserve"><value>Elenco namespace incompatibile.</value></data>
+  <data name="NeedsLocalEndpoint" xml:space="preserve"><value>La ricreazione verificata richiede l’endpoint locale di Docker (named pipe su Windows, socket Unix su Linux).</value></data>
+  <data name="NoChange" xml:space="preserve"><value>Nessuna modifica proposta.</value></data>
+  <data name="NoContainerId" xml:space="preserve"><value>Il motore non ha restituito l’identificativo del nuovo container. Aggiorna l’elenco per verificarlo.</value></data>
+  <data name="NoPublishedPort" xml:space="preserve"><value>Nessuna porta pubblicata</value></data>
+  <data name="NotABackup" xml:space="preserve"><value>Non è un backup creato dall’editor.</value></data>
+  <data name="NotAnArchive" xml:space="preserve"><value>«{0}» non è un archivio riconosciuto: usa .tar, .tar.gz, .tar.bz2, .tar.xz o .zip.</value></data>
+  <data name="NotConvertible" xml:space="preserve"><value>Formato non convertibile.</value></data>
+  <data name="NotForKubernetes" xml:space="preserve"><value>Azione non disponibile per Kubernetes.</value></data>
+  <data name="NothingToImport" xml:space="preserve"><value>«{0}» non contiene un’immagine, un file system esportato o un progetto Compose.</value></data>
+  <data name="OrchestratedResource" xml:space="preserve"><value>Risorsa orchestrata. Aggiorna il manifest del controller.</value></data>
+  <data name="OriginalChanged" xml:space="preserve"><value>L’originale è cambiato durante la modifica.</value></data>
+  <data name="PodmanListIncompatible" xml:space="preserve"><value>Elenco Podman incompatibile.</value></data>
+  <data name="PodmanPlanOnly" xml:space="preserve"><value>Podman: la ricreazione verificata con backup è disponibile solo per Docker. È disponibile il piano delle modifiche.</value></data>
+  <data name="PortInUse" xml:space="preserve"><value>La porta 127.0.0.1:{0} è già in uso su questo computer. Nulla è stato modificato.</value></data>
+  <data name="PortPublishedBy" xml:space="preserve"><value>La porta {0} è già pubblicata dal container in esecuzione «{1}». Nulla è stato modificato.</value></data>
+  <data name="PortRange" xml:space="preserve"><value>Le porte devono essere comprese tra 1 e 65535.</value></data>
+  <data name="ProgramMissing" xml:space="preserve"><value>Programma mancante: {0}. Controllati PATH e percorsi standard di {1}.</value></data>
+  <data name="ReadyReplicas" xml:space="preserve"><value>{0}/{1} pronte</value></data>
+  <data name="ResourceMissing" xml:space="preserve"><value>Risorsa assente.</value></data>
+  <data name="ResourceReplaced" xml:space="preserve"><value>Risorsa sostituita. Aggiorna l’elenco.</value></data>
+  <data name="ResponseTooLarge" xml:space="preserve"><value>Risposta troppo grande: restringere la selezione.</value></data>
+  <data name="RestoreFailed" xml:space="preserve"><value>Ripristino non riuscito; nomi lasciati invariati. {0}</value></data>
+  <data name="SelectContext" xml:space="preserve"><value>Seleziona un contesto.</value></data>
+  <data name="SelectContextAndNamespace" xml:space="preserve"><value>Seleziona contesto e namespace.</value></data>
+  <data name="SelectLogContainer" xml:space="preserve"><value>Seleziona un container per i log.</value></data>
+  <data name="SeveralHolders" xml:space="preserve"><value>Più container corrispondono a «{0}». Ripristino annullato.</value></data>
+  <data name="SnapshotNotConfirmed" xml:space="preserve"><value>Snapshot Docker non confermato.</value></data>
+  <data name="SpecialMounts" xml:space="preserve"><value>Mount speciali o riferimenti ad altri container richiedono ripristino manuale.</value></data>
+  <data name="Starting" xml:space="preserve"><value>Avvio…</value></data>
+  <data name="StopBackupFirst" xml:space="preserve"><value>Ferma il backup prima di ripristinarlo.</value></data>
+  <data name="StopContainerFirst" xml:space="preserve"><value>Ferma il container prima della ricreazione.</value></data>
+  <data name="StopHolderFirst" xml:space="preserve"><value>Ferma «{0}» prima di ripristinare il backup: condividono i volumi.</value></data>
+  <data name="SummaryCompose" xml:space="preserve"><value>«{0}» è un progetto Docker Compose.</value></data>
+  <data name="SummaryFilesystem" xml:space="preserve"><value>«{0}» contiene il file system di un container (docker export). Diventerà una nuova immagine; poi potrai creare il container indicando un comando.</value></data>
+  <data name="SummaryImage" xml:space="preserve"><value>«{0}» contiene un’immagine (archivio di docker save o OCI). Verrà caricata nel motore; poi potrai creare il container.</value></data>
+  <data name="SystemToolMissing" xml:space="preserve"><value>Programma di sistema mancante: {0}</value></data>
+  <data name="TempFolderExists" xml:space="preserve"><value>Cartella temporanea già esistente.</value></data>
+  <data name="TimedOut" xml:space="preserve"><value>Tempo scaduto: {0}</value></data>
+  <data name="ToolNeeded" xml:space="preserve"><value>Per questo archivio serve {0}: installalo dal gestore di pacchetti.</value></data>
+  <data name="UnclosedQuotes" xml:space="preserve"><value>Comando non valido: virgolette non chiuse.</value></data>
+  <data name="UnexpectedJson" xml:space="preserve"><value>Formato JSON imprevisto.</value></data>
+  <data name="UnknownOperation" xml:space="preserve"><value>Operazione sconosciuta.</value></data>
+  <data name="UnknownUser" xml:space="preserve"><value>Utente corrente non identificabile.</value></data>
+  <data name="UnreadableArchive" xml:space="preserve"><value>Archivio illeggibile: {0}</value></data>
+  <data name="UnsafeZip" xml:space="preserve"><value>Archivio zip con percorsi non sicuri.</value></data>
+  <data name="VariableAdded" xml:space="preserve"><value>{0}: assente → ••••</value></data>
+  <data name="VariableNewValue" xml:space="preserve"><value>{0}: •••• → nuovo valore ••••</value></data>
+  <data name="VariableTwice" xml:space="preserve"><value>La variabile {0} è indicata due volte.</value></data>
+  <data name="VolumeIdentity" xml:space="preserve"><value>Identità volume non verificabile.</value></data>
+  <data name="ZstdUnsupported" xml:space="preserve"><value>Gli archivi zstd non sono supportati: usa .tar, .tar.gz, .tar.xz o .zip.</value></data>
+</root>

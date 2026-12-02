@@ -49,7 +49,7 @@ internal sealed class MainWindow
 
         var split = Adw.NavigationSplitView.New();
         split.SetSidebar(Adw.NavigationPage.New(Sidebar(), "ContainerManager"));
-        split.SetContent(Adw.NavigationPage.New(Content(), "Dettaglio"));
+        split.SetContent(Adw.NavigationPage.New(Content(), UiText.Detail));
         split.SetMinSidebarWidth(290);
         split.SetMaxSidebarWidth(360);
         toasts.SetChild(split);
@@ -79,32 +79,32 @@ internal sealed class MainWindow
     {
         var header = Adw.HeaderBar.New();
         addButton.SetIconName("list-add-symbolic");
-        addButton.SetTooltipText("Nuovo container");
+        addButton.SetTooltipText(UiText.NewContainer);
         var menu = Gio.Menu.New();
-        menu.Append("Crea container…", "win.create");
-        menu.Append("Aggiungi container da file…", "win.import");
+        menu.Append(UiText.CreateContainerMenu, "win.create");
+        menu.Append(UiText.AddFromFileMenu, "win.import");
         addButton.SetMenuModel(menu);
         header.PackStart(addButton);
 
         var primary = MenuButton.New();
         primary.SetIconName("open-menu-symbolic");
-        primary.SetTooltipText("Menu principale");
+        primary.SetTooltipText(UiText.MainMenu);
         primary.SetPrimary(true);
         var main = Gio.Menu.New();
-        main.Append("Impostazioni", "win.settings");
-        main.Append("Informazioni su ContainerManager", "win.about");
+        main.Append(UiText.Settings, "win.settings");
+        main.Append(UiText.About, "win.about");
         primary.SetMenuModel(main);
         header.PackEnd(primary);
 
         var scope = Adw.PreferencesGroup.New();
-        engineRow.SetTitle("Motore");
+        engineRow.SetTitle(UiText.Engine);
         engineRow.OnNotify += (_, e) =>
         {
             if (e.Pspec.GetName() != "selected" || suppress) return;
             engine = Engines.All[(int)engineRow.GetSelected()];
             Discover();
         };
-        contextRow.SetTitle("Contesto");
+        contextRow.SetTitle(UiText.Context);
         contextRow.SetVisible(false);
         contextRow.OnNotify += (_, e) =>
         {
@@ -117,7 +117,7 @@ internal sealed class MainWindow
         scope.Add(engineRow);
         scope.Add(contextRow);
 
-        namespaceRow.SetTitle("Namespace");
+        namespaceRow.SetTitle(UiText.Namespace);
         namespaceRow.SetEnableSearch(true);
         namespaceRow.OnNotify += (_, e) =>
         {
@@ -127,7 +127,7 @@ internal sealed class MainWindow
             space = namespaces[index];
             Reload();
         };
-        namespaceEntry.SetTitle("Nome namespace");
+        namespaceEntry.SetTitle(UiText.NamespaceName);
         namespaceEntry.SetShowApplyButton(true);
         namespaceEntry.OnApply += (_, _) =>
         {
@@ -147,7 +147,7 @@ internal sealed class MainWindow
             selection = rows.FirstOrDefault(r => r.Row == e.Row).Item?.Id;
             ShowDetail(items.FirstOrDefault(i => i.Id == selection), refreshed: false);
         };
-        var listTitle = Ui.Text("Risorse", "heading");
+        var listTitle = Ui.Text(UiText.Resources, "heading");
         listTitle.Margins(0, 18);
         listTitle.SetMarginTop(12);
         listTitle.SetMarginBottom(6);
@@ -174,7 +174,7 @@ internal sealed class MainWindow
     {
         var header = Adw.HeaderBar.New();
         header.SetTitleWidget(title);
-        header.PackStart(Ui.IconButton("view-refresh-symbolic", "Aggiorna (F5)", Refresh));
+        header.PackStart(Ui.IconButton("view-refresh-symbolic", UiText.RefreshTipShort, Refresh));
         placeholder.SetIconName("package-x-generic-symbolic");
         detail.SetVexpand(true);
         detail.SetHexpand(true);
@@ -254,7 +254,7 @@ internal sealed class MainWindow
             if (token.IsCancellationRequested) return;
             if (values.Count == 0)
             {
-                error = engine == Engine.Podman ? "Nessuna connessione Podman configurata." : "Nessun contesto configurato.";
+                error = engine == Engine.Podman ? UiText.NoPodmanConnection : UiText.NoContext;
                 loading = false;
                 Render(refreshed: true);
                 return;
@@ -282,7 +282,7 @@ internal sealed class MainWindow
         if (chosen is not null) contextRow.SetSelected((uint)values.IndexOf(chosen));
         suppress = false;
         context = chosen ?? "";
-        contextRow.SetTitle(engine == Engine.Podman ? "Connessione" : "Contesto");
+        contextRow.SetTitle(engine == Engine.Podman ? UiText.Connection : UiText.Context);
         contextRow.SetVisible(values.Count > 0);
     }
 
@@ -329,7 +329,7 @@ internal sealed class MainWindow
             // Users without permission to list namespaces can still type one they can read.
             namespaceRow.SetVisible(false);
             namespaceEntry.SetVisible(true);
-            namespaceHint.Set(failure.Message + " Inserisci un namespace accessibile.");
+            namespaceHint.Set(Localized.F(UiText.NamespaceHint, failure.Message));
             loading = false;
             Render(refreshed: true);
         }
@@ -383,7 +383,7 @@ internal sealed class MainWindow
     private static string DotClass(Resource item)
     {
         var state = item.State.ToLowerInvariant();
-        if (state == "running" || (state.Contains("pronte") && item.Replicas > 0 && state.StartsWith(item.Replicas + "/", StringComparison.Ordinal)))
+        if (state == "running" || (item.Ready is { } ready && item.Replicas > 0 && ready >= item.Replicas))
             return "success";
         if (state is "exited" or "stopped" or "dead" or "succeeded") return "dim-label";
         return state == "failed" ? "error" : "warning";
@@ -440,7 +440,7 @@ internal sealed class MainWindow
             if (inspector is not null) detail.Remove(inspector.Widget);
             inspector = null;
             placeholder.SetVisible(true);
-            placeholder.SetTitle(error.Length == 0 ? (loading ? "Caricamento…" : "Nessuna risorsa selezionata") : "Ambiente non disponibile");
+            placeholder.SetTitle(error.Length == 0 ? (loading ? UiText.Loading : UiText.NoSelection) : UiText.EnvironmentUnavailable);
             placeholder.SetDescription(GLib.Markup.EscapeText(error.Length == 0 ? Scope.Title : error));
             title.SetTitle("ContainerManager");
             title.SetSubtitle(Scope.Title);
@@ -482,8 +482,7 @@ internal sealed class MainWindow
         about.SetDeveloperName("anSofts");
         about.SetWebsite("https://github.com/anSofts/ContainerManager");
         about.SetLicenseType(License.Apache20);
-        about.SetComments("Container Docker e Podman e risorse Kubernetes, tramite le CLI ufficiali.\n\n" +
-                          "Nato come fork di Podman Desktop (Apache-2.0); parte della logica di dominio è adattata da Podman Desktop.");
+        about.SetComments(UiText.AboutComments);
         about.Present(window);
     }
 
@@ -501,13 +500,13 @@ internal sealed class MainWindow
     {
         if (!CanAdd) return;
         var dialog = FileDialog.New();
-        dialog.SetTitle("Scegli un archivio di immagine (docker save, OCI) o un file system esportato");
+        dialog.SetTitle(UiText.ChooseArchiveTitle);
         var filter = FileFilter.New();
-        filter.SetName("Archivi e progetti");
+        filter.SetName(UiText.ArchivesFilter);
         foreach (var pattern in new[] { "*.tar", "*.tar.gz", "*.tgz", "*.tar.bz2", "*.tbz", "*.tbz2", "*.tar.xz", "*.txz", "*.zip", "*.yml", "*.yaml" })
             filter.AddPattern(pattern);
         var all = FileFilter.New();
-        all.SetName("Tutti i file");
+        all.SetName(UiText.AllFiles);
         all.AddPattern("*");
         var filters = Gio.ListStore.New(FileFilter.GetGType());
         filters.Append(filter);
@@ -537,7 +536,7 @@ internal sealed class MainWindow
         {
             Reload();
             OpenCreator(image.Reference ?? "", image.NeedsCommand
-                ? "Il file system importato non ha un comando predefinito: indicane uno, per esempio /bin/sh -c \"sleep infinity\"."
+                ? UiText.NeedsCommandNote
                 : "");
         }).Present(window);
     }

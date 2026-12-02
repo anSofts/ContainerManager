@@ -19,7 +19,7 @@ public sealed class ResourceRow(Resource item)
         "running" => Brush("SystemFillColorSuccessBrush", Color.FromRgb(0x0F, 0x7B, 0x0F)),
         "exited" or "stopped" or "dead" or "succeeded" => Brush("TextFillColorTertiaryBrush", Colors.Gray),
         "failed" => Brush("SystemFillColorCriticalBrush", Color.FromRgb(0xC4, 0x2B, 0x1C)),
-        var state when state.Contains("pronte") => Item.Replicas > 0 && state.StartsWith(Item.Replicas + "/", StringComparison.Ordinal)
+        _ when Item.Ready is { } ready => Item.Replicas > 0 && ready >= Item.Replicas
             ? Brush("SystemFillColorSuccessBrush", Color.FromRgb(0x0F, 0x7B, 0x0F))
             : Brush("SystemFillColorCautionBrush", Color.FromRgb(0x9D, 0x5D, 0x00)),
         _ => Brush("SystemFillColorCautionBrush", Color.FromRgb(0x9D, 0x5D, 0x00)),
@@ -95,8 +95,8 @@ public partial class MainWindow : Window
             if (values.Count == 0)
             {
                 error = engine == Engine.Podman
-                    ? "Nessuna connessione Podman configurata. Crea una macchina con «podman machine init»."
-                    : "Nessun contesto configurato.";
+                    ? UiText.NoPodmanConnection
+                    : UiText.NoContext;
                 loading = false;
                 Render(refreshed: true);
                 return;
@@ -123,7 +123,7 @@ public partial class MainWindow : Window
         ContextBox.SelectedItem = chosen;
         suppress = false;
         context = chosen ?? "";
-        ContextLabel.Text = engine == Engine.Podman ? "Connessione" : "Contesto";
+        ContextLabel.Text = engine == Engine.Podman ? UiText.Connection : UiText.Context;
         ContextPanel.Show(values.Count > 0);
     }
 
@@ -176,7 +176,7 @@ public partial class MainWindow : Window
             // Users without permission to list namespaces can still type one they can read.
             NamespaceBox.Show(false);
             NamespaceInput.Show(true);
-            NamespaceHint.Text = failure.Message + " Inserisci un namespace accessibile.";
+            NamespaceHint.Text = Localized.F(UiText.NamespaceHint, failure.Message);
             NamespaceHint.Show(true);
             loading = false;
             Render(refreshed: true);
@@ -257,8 +257,8 @@ public partial class MainWindow : Window
         }
         AddButton.IsEnabled = CanAdd;
         AddButton.ToolTip = engine == Engine.Kubernetes
-            ? "Per Kubernetes crea le risorse con un manifest."
-            : "Crea o aggiungi un container in " + scope.Title;
+            ? UiText.UseManifestTip
+            : Localized.F(UiText.CreateOrAddIn, scope.Title);
         ShowDetail(visible.FirstOrDefault(i => i.Id == selection), refreshed);
     }
 
@@ -270,7 +270,7 @@ public partial class MainWindow : Window
             inspector = null;
             DetailHost.Content = null;
             Placeholder.Show(true);
-            PlaceholderTitle.Text = error.Length == 0 ? (loading ? "Caricamento…" : "Nessuna risorsa selezionata") : "Ambiente non disponibile";
+            PlaceholderTitle.Text = error.Length == 0 ? (loading ? UiText.Loading : UiText.NoSelection) : UiText.EnvironmentUnavailable;
             PlaceholderText.Text = error.Length == 0 ? Scope.Title : error;
             return;
         }
@@ -364,8 +364,8 @@ public partial class MainWindow : Window
         if (!CanAdd) return;
         var dialog = new OpenFileDialog
         {
-            Title = "Scegli un archivio di immagine (docker save, OCI) o un file system esportato",
-            Filter = "Archivi e progetti|*.tar;*.tar.gz;*.tgz;*.tar.bz2;*.tbz;*.tbz2;*.tar.xz;*.txz;*.zip;*.yml;*.yaml|Tutti i file|*.*",
+            Title = UiText.ChooseArchiveTitle,
+            Filter = UiText.ArchivesFilter + "|*.tar;*.tar.gz;*.tgz;*.tar.bz2;*.tbz;*.tbz2;*.tar.xz;*.txz;*.zip;*.yml;*.yaml|" + UiText.AllFiles + "|*.*",
             Multiselect = false,
         };
         if (dialog.ShowDialog(this) == true) OpenImport(dialog.FileName);
@@ -378,7 +378,7 @@ public partial class MainWindow : Window
         if (importer.Result is not { } image) return;
         Reload();
         OpenCreator(image.Reference ?? "", image.NeedsCommand
-            ? "Il file system importato non ha un comando predefinito: indicane uno, per esempio /bin/sh -c \"sleep infinity\"."
+            ? UiText.NeedsCommandNote
             : "");
     }
 
@@ -393,7 +393,7 @@ public partial class MainWindow : Window
     {
         var files = e.Data.GetDataPresent(DataFormats.FileDrop);
         e.Effects = files ? DragDropEffects.Copy : DragDropEffects.None;
-        DropText.Text = CanAdd ? "Rilascia per aggiungere un container in " + Scope.Title : "Seleziona prima Docker o Podman e un contesto disponibile";
+        DropText.Text = CanAdd ? Localized.F(UiText.DropToAdd, Scope.Title) : UiText.DropNeedsEngine;
         DropOverlay.Show(files);
         e.Handled = true;
     }

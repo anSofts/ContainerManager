@@ -1,7 +1,7 @@
 <Window x:Class="ContainerManager.EditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Modifica container" Width="600" Height="620" MinWidth="500" MinHeight="460"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:t="clr-namespace:ContainerManager.Core;assembly=ManagerCore"
+        Title="{x:Static t:UiText.EditContainer}" Width="600" Height="620" MinWidth="500" MinHeight="460"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
     <Grid Margin="20,12,20,16">
         <Grid.RowDefinitions>
@@ -11,36 +11,36 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel>
-            <TextBlock Text="Modifica container" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock Text="{x:Static t:UiText.EditContainer}" FontSize="22" FontWeight="SemiBold" />
             <TextBox x:Name="TargetText" Style="{StaticResource Selectable}" Margin="0,2,0,0" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0" Padding="0,0,8,0">
             <Grid>
                 <StackPanel x:Name="FormPanel">
-                    <TextBlock Text="Pubblicazione TCP su 127.0.0.1" Style="{StaticResource SectionTitle}" />
-                    <TextBlock Text="Porta host" Style="{StaticResource FieldLabel}" />
-                    <TextBox x:Name="HostPortBox" AutomationProperties.Name="Porta host" />
-                    <TextBlock Text="Porta container" Style="{StaticResource FieldLabel}" />
-                    <TextBox x:Name="ContainerPortBox" AutomationProperties.Name="Porta container" />
+                    <TextBlock Text="{x:Static t:UiText.TcpPublishing}" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="{x:Static t:UiText.HostPortField}" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="HostPortBox" AutomationProperties.Name="{x:Static t:UiText.HostPortField}" />
+                    <TextBlock Text="{x:Static t:UiText.ContainerPortField}" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="ContainerPortBox" AutomationProperties.Name="{x:Static t:UiText.ContainerPortField}" />
 
-                    <TextBlock Text="Aggiungi o aggiorna una variabile" Style="{StaticResource SectionTitle}" />
-                    <TextBlock Text="Nome" Style="{StaticResource FieldLabel}" />
-                    <TextBox x:Name="VariableBox" AutomationProperties.Name="Nome variabile" />
-                    <TextBlock Text="Valore" Style="{StaticResource FieldLabel}" />
-                    <PasswordBox x:Name="ValueBox" AutomationProperties.Name="Valore" />
+                    <TextBlock Text="{x:Static t:UiText.AddOrUpdateVariable}" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="{x:Static t:UiText.NameShort}" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="VariableBox" AutomationProperties.Name="{x:Static t:UiText.VariableName}" />
+                    <TextBlock Text="{x:Static t:UiText.Value}" Style="{StaticResource FieldLabel}" />
+                    <PasswordBox x:Name="ValueBox" AutomationProperties.Name="{x:Static t:UiText.Value}" />
 
-                    <TextBlock Text="Collega un volume esistente" Style="{StaticResource SectionTitle}" />
-                    <TextBlock Text="Nome volume" Style="{StaticResource FieldLabel}" />
-                    <TextBox x:Name="VolumeBox" AutomationProperties.Name="Nome volume" />
-                    <TextBlock Text="Nuova destinazione (es. /data)" Style="{StaticResource FieldLabel}" />
-                    <TextBox x:Name="DestinationBox" AutomationProperties.Name="Nuova destinazione" />
+                    <TextBlock Text="{x:Static t:UiText.AttachVolume}" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="{x:Static t:UiText.VolumeName}" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="VolumeBox" AutomationProperties.Name="{x:Static t:UiText.VolumeName}" />
+                    <TextBlock Text="{x:Static t:UiText.NewDestination}" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="DestinationBox" AutomationProperties.Name="{x:Static t:UiText.NewDestinationShort}" />
                 </StackPanel>
 
                 <StackPanel x:Name="PreviewPanel" Visibility="Collapsed">
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Text="Differenze" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <TextBlock Text="{x:Static t:UiText.Differences}" FontWeight="SemiBold" Margin="0,0,0,6" />
                             <ItemsControl x:Name="DifferenceList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -51,17 +51,17 @@
                         </StackPanel>
                     </Border>
                     <StackPanel x:Name="DockerSteps">
-                        <TextBlock Text="Cosa succede" Style="{StaticResource SectionTitle}" Margin="0,4,0,6" />
+                        <TextBlock Text="{x:Static t:UiText.WhatHappens}" Style="{StaticResource SectionTitle}" Margin="0,4,0,6" />
                         <TextBlock x:Name="Step1" TextWrapping="Wrap" Margin="0,0,0,6" />
                         <TextBlock x:Name="Step2" TextWrapping="Wrap" Margin="0,0,0,6" />
                         <TextBlock TextWrapping="Wrap" Margin="0,0,0,6"
-                                   Text="• I volumi sono condivisi, non copiati: le scritture future non si annullano con il ripristino. Non avviare insieme copia e backup." />
+                                   Text="{x:Static t:UiText.EditStep3}" />
                         <TextBlock x:Name="Step4" TextWrapping="Wrap" Margin="0,0,0,6" />
                         <TextBlock TextWrapping="Wrap" Margin="0,0,0,6"
-                                   Text="• La rete bridge può assegnare un nuovo IP. Se un controllo fallisce, copia e snapshot vengono rimossi." />
+                                   Text="{x:Static t:UiText.EditStep5}" />
                     </StackPanel>
                     <TextBlock x:Name="PlanOnly" TextWrapping="Wrap" Visibility="Collapsed"
-                               Text="Il piano non modifica lo strato scrivibile, i mount o la configurazione del container." />
+                               Text="{x:Static t:UiText.PlanOnly}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>
@@ -73,12 +73,12 @@
         </StackPanel>
 
         <DockPanel x:Name="Buttons" Grid.Row="3" Margin="0,14,0,0" LastChildFill="False">
-            <Button DockPanel.Dock="Left" Content="Chiudi" MinWidth="90" Click="OnClose" IsCancel="True" />
-            <Button x:Name="ApplyButton" DockPanel.Dock="Right" Content="Applica" MinWidth="90" Margin="8,0,0,0" Click="OnApply"
+            <Button DockPanel.Dock="Left" Content="{x:Static t:UiText.Close}" MinWidth="90" Click="OnClose" IsCancel="True" />
+            <Button x:Name="ApplyButton" DockPanel.Dock="Right" Content="{x:Static t:UiText.Apply}" MinWidth="90" Margin="8,0,0,0" Click="OnApply"
                     Style="{DynamicResource AccentButtonStyle}" Visibility="Collapsed" />
-            <Button x:Name="BackButton" DockPanel.Dock="Right" Content="Indietro" MinWidth="90" Margin="8,0,0,0" Click="OnBack" Visibility="Collapsed" />
-            <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="Salva piano…" Margin="8,0,0,0" Click="OnSavePlan" Visibility="Collapsed" />
-            <Button x:Name="PreviewButton" DockPanel.Dock="Right" Content="Anteprima" MinWidth="90" Click="OnPreview" IsDefault="True"
+            <Button x:Name="BackButton" DockPanel.Dock="Right" Content="{x:Static t:UiText.Back}" MinWidth="90" Margin="8,0,0,0" Click="OnBack" Visibility="Collapsed" />
+            <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="{x:Static t:UiText.SavePlan}" Margin="8,0,0,0" Click="OnSavePlan" Visibility="Collapsed" />
+            <Button x:Name="PreviewButton" DockPanel.Dock="Right" Content="{x:Static t:UiText.Preview}" MinWidth="90" Click="OnPreview" IsDefault="True"
                     Style="{DynamicResource AccentButtonStyle}" />
             <ProgressBar x:Name="Busy" DockPanel.Dock="Right" IsIndeterminate="True" Width="100" Height="4" Margin="0,0,14,0" Visibility="Collapsed" />
         </DockPanel>
