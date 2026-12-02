@@ -4,7 +4,9 @@
 name: mac-app
 
 on:
+  # Pull requests run it below; pushes only on main, so macOS runners are not used twice.
   push:
+    branches: [main]
     paths:
       - 'native/**'
       - '.github/workflows/mac-app.yaml'
