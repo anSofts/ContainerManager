@@ -12,6 +12,13 @@ La maggior parte delle interfacce per container sono grandi app Electron con un 
 | Windows 10 1809+ / 11 (x64, ARM64) | [`windows/`](windows/README.md) · WPF, Fluent | Docker, Podman, Kubernetes | [Release Windows](https://github.com/anSofts/ContainerManager/releases/tag/windows-v0.1.0) |
 | Linux con GTK 4.14+ / libadwaita 1.5+ (x64, ARM64) | [`linux/`](linux/README.md) · GTK4 + libadwaita | Docker, Podman, Kubernetes | [Release Linux](https://github.com/anSofts/ContainerManager/releases/tag/linux-v0.1.0) |
 
+| Windows | Linux (GNOME) |
+| --- | --- |
+| ![ContainerManager su Windows](docs/screenshots/windows-main.png) | ![ContainerManager su Linux](docs/screenshots/linux-main.png) |
+| ![Log in streaming su Windows, con un segreto mascherato](docs/screenshots/windows-logs.png) | ![Configurazione di un container su Linux](docs/screenshots/linux-configuration.png) |
+
+**Lingue:** inglese e italiano, scelte in base alla lingua del sistema (Windows e Linux; l'app macOS per ora è in italiano). Con `CONTAINERMANAGER_LANGUAGE=en` o `it` si sceglie in modo esplicito.
+
 ## Funzioni
 
 - **Elenco e controllo** di container, pod e deployment Kubernetes: avvio, arresto, riavvio, repliche.

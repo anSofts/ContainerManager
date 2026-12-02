@@ -1,6 +1,6 @@
 # ContainerManager (Windows)
 
-App nativa Windows (WPF, .NET 9, tema Fluent di Windows 11) per gestire container **Docker**, **Podman** e risorse **Kubernetes**. È il porting dell'app macOS in [`native/`](../native/README.md): stessa logica, stesse protezioni, stessa interfaccia in italiano. I motori restano esterni: l'app usa le CLI ufficiali (`docker.exe`, `podman.exe`, `kubectl.exe`) con argomenti separati e output JSON, senza servizi residenti e senza diritti di amministratore.
+App nativa Windows (WPF, .NET 9, tema Fluent di Windows 11) per gestire container **Docker**, **Podman** e risorse **Kubernetes**. È il porting dell'app macOS in [`native/`](../native/README.md): stessa logica, stesse protezioni, interfaccia in inglese e in italiano (scelta dalla lingua del sistema). I motori restano esterni: l'app usa le CLI ufficiali (`docker.exe`, `podman.exe`, `kubectl.exe`) con argomenti separati e output JSON, senza servizi residenti e senza diritti di amministratore.
 
 Logica di dominio adattata da Podman Desktop (Apache-2.0, Red Hat); vedi gli header nei sorgenti.
 
