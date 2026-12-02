@@ -1,22 +1,27 @@
-Prima versione dell'app nativa Windows (WPF, tema Fluent di Windows 11) per gestire container **Docker**, **Podman** e risorse **Kubernetes** tramite le CLI ufficiali.
+Native Windows app (WPF, Windows 11 Fluent theme) to manage **Docker** and **Podman** containers and **Kubernetes** resources through their official command-line tools.
 
-## Installazione
+## What's new
 
-Scarica l'eseguibile per il tuo PC e avvialo: non richiede installazione né diritti di amministratore, e include .NET.
+- The interface is in English, and in Italian on systems set to Italian. Set `CONTAINERMANAGER_LANGUAGE=en` or `it` to choose.
+- Engine messages and errors are translated too.
 
-- `ContainerManager-…-windows-x64.exe` per i PC Intel e AMD
-- `ContainerManager-…-windows-arm64.exe` per i PC ARM (es. Snapdragon)
+## Install
 
-L'eseguibile non è firmato: al primo avvio Windows SmartScreen può mostrare un avviso, da superare con **Ulteriori informazioni** → **Esegui comunque**.
+Download the executable for your PC and run it: no installation or administrator rights needed, and .NET is included.
 
-Requisiti: Windows 10 1809 o successivo, oppure Windows 11; Docker Desktop, Podman o kubectl installati.
+- `ContainerManager-…-windows-x64.exe` for Intel and AMD PCs
+- `ContainerManager-…-windows-arm64.exe` for ARM PCs (e.g. Snapdragon)
 
-## Funzioni
+The executable is not signed: on first launch Windows SmartScreen may show a warning; choose **More info** → **Run anyway**.
 
-- Elenco, avvio, arresto e riavvio dei container; repliche dei deployment Kubernetes.
-- Configurazione e log in streaming con le righe sensibili mascherate.
-- Creazione di container con le variabili in un file temporaneo con ACL riservata all'utente corrente.
-- Aggiunta di container da archivi di immagine o file system esportati, anche trascinandoli sulla finestra.
-- Modifica dei container Docker con backup ripristinabile, tramite la named pipe locale di Docker Desktop.
+Requirements: Windows 10 1809 or later, or Windows 11; Docker Desktop, Podman or kubectl installed.
 
-Dettagli in [windows/README.md](https://github.com/anSofts/ContainerManager/blob/main/windows/README.md).
+## Features
+
+- List, start, stop and restart containers; scale Kubernetes deployments.
+- Configuration and streaming logs, with sensitive lines masked.
+- Create containers with variables in a temporary file whose ACL allows only the current user.
+- Add containers from image archives or exported file systems, also by dropping them on the window.
+- Edit Docker containers with a restorable backup, through Docker Desktop's local named pipe.
+
+Details in [windows/README.md](https://github.com/anSofts/ContainerManager/blob/main/windows/README.md).
