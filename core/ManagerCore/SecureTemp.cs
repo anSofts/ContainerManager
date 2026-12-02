@@ -19,7 +19,7 @@ public static class SecureTemp
     public static string CreateDirectory(string prefix)
     {
         var path = Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N"));
-        if (Directory.Exists(path)) throw new Failure("Cartella temporanea già esistente.");
+        if (Directory.Exists(path)) throw new Failure(Messages.TempFolderExists);
         if (OperatingSystem.IsWindows()) CreateWindows(path);
         else Directory.CreateDirectory(path, OwnerOnly);
         return path;
@@ -28,7 +28,7 @@ public static class SecureTemp
     [SupportedOSPlatform("windows")]
     private static void CreateWindows(string path)
     {
-        var user = WindowsIdentity.GetCurrent().User ?? throw new Failure("Utente corrente non identificabile.");
+        var user = WindowsIdentity.GetCurrent().User ?? throw new Failure(Messages.UnknownUser);
         var security = new DirectorySecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
         security.SetOwner(user);

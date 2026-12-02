@@ -4,29 +4,44 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>Apache-2.0</project_license>
   <name>ContainerManager</name>
-  <summary>Gestisci container Docker e Podman e risorse Kubernetes</summary>
+  <summary>Manage Docker and Podman containers and Kubernetes resources</summary>
+  <summary xml:lang="it">Gestisci container Docker e Podman e risorse Kubernetes</summary>
   <developer id="it.ansofts">
     <name>anSofts</name>
   </developer>
   <description>
     <p>
+      A native GNOME app to list, start, stop and configure Docker and Podman containers
+      and Kubernetes pods and deployments. It uses the engines' official CLIs, with no background services.
+    </p>
+    <p xml:lang="it">
       App nativa GNOME per elencare, avviare, fermare e configurare container Docker e Podman
       e i pod e deployment di Kubernetes. Usa le CLI ufficiali dei motori, senza servizi residenti.
     </p>
     <ul>
-      <li>Log in streaming con le righe sensibili mascherate</li>
-      <li>Creazione di container con variabili passate tramite file privato</li>
-      <li>Aggiunta di container da archivi di immagine o file system esportati</li>
-      <li>Modifica dei container Docker con backup ripristinabile</li>
+      <li>Streaming logs with lines that look like secrets masked</li>
+      <li xml:lang="it">Log in streaming con le righe sensibili mascherate</li>
+      <li>Container creation with variables passed through a private file</li>
+      <li xml:lang="it">Creazione di container con variabili passate tramite file privato</li>
+      <li>Containers added from image archives or exported file systems</li>
+      <li xml:lang="it">Aggiunta di container da archivi di immagine o file system esportati</li>
+      <li>Safe editing of Docker containers with a restorable backup</li>
+      <li xml:lang="it">Modifica dei container Docker con backup ripristinabile</li>
     </ul>
   </description>
   <launchable type="desktop-id">it.ansofts.ContainerManager.desktop</launchable>
   <url type="homepage">https://github.com/anSofts/ContainerManager</url>
+  <url type="bugtracker">https://github.com/anSofts/ContainerManager/issues</url>
   <content_rating type="oars-1.1" />
   <requires>
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
+    <release version="0.2.0" date="2026-12-02">
+      <description>
+        <p>English interface; Italian is used automatically on Italian systems.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-01" />
   </releases>
 </component>

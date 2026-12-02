@@ -53,11 +53,11 @@ public static partial class Backend
 
     public static async Task<List<Resource>> ListAsync(Scope scope, CancellationToken cancellation = default)
     {
-        if (scope.Context.Length == 0) throw new Failure("Seleziona un contesto.");
+        if (scope.Context.Length == 0) throw new Failure(Messages.SelectContext);
         switch (scope.Engine)
         {
             case Engine.Kubernetes:
-                if (scope.Namespace.Length == 0) throw new Failure("Seleziona contesto e namespace.");
+                if (scope.Namespace.Length == 0) throw new Failure(Messages.SelectContextAndNamespace);
                 return KubeRows(await Cli.RunAsync("kubectl", [.. scope.KubeRequest, "get", "pods,deployments", "-o", "json"], cancellation: cancellation), scope);
             case Engine.Podman:
                 return PodmanRows(await Cli.RunAsync("podman", [.. scope.EngineArgs, "ps", "-a", "--format", "json"], cancellation: cancellation), scope);
@@ -70,7 +70,7 @@ public static partial class Backend
         Lines(data).Select(line =>
         {
             var row = Json.ParseObject(Encoding.UTF8.GetBytes(line));
-            if (row["ID"].S() is not { } uid || row["Names"].S() is not { } name) throw new Failure("Elenco Docker incompatibile.");
+            if (row["ID"].S() is not { } uid || row["Names"].S() is not { } name) throw new Failure(Messages.DockerListIncompatible);
             return new Resource(new ResourceId(scope, "container", uid), name, row["State"].S() ?? "", row["Image"].S() ?? "");
         }).ToList();
 
@@ -78,14 +78,14 @@ public static partial class Backend
         Json.ParseObjects(data).Select(row =>
         {
             var name = row["Names"].Strings().FirstOrDefault() ?? row["Names"].S();
-            if (row["Id"].S() is not { Length: > 0 } uid || name is null) throw new Failure("Elenco Podman incompatibile.");
+            if (row["Id"].S() is not { Length: > 0 } uid || name is null) throw new Failure(Messages.PodmanListIncompatible);
             return new Resource(new ResourceId(scope, "container", uid), name, row["State"].S() ?? "", row["Image"].S() ?? "");
         }).ToList();
 
     public static async Task ActAsync(string action, Resource item, CancellationToken cancellation = default)
     {
-        if (action is not ("start" or "stop" or "restart")) throw new Failure("Operazione sconosciuta.");
-        if (!item.Id.Scope.Engine.RunsContainers()) throw new Failure("Azione non disponibile per Kubernetes.");
+        if (action is not ("start" or "stop" or "restart")) throw new Failure(Messages.UnknownOperation);
+        if (!item.Id.Scope.Engine.RunsContainers()) throw new Failure(Messages.NotForKubernetes);
         await Cli.RunAsync(item.Id.Scope.Engine.Command(), [.. item.Id.Scope.EngineArgs, action, item.Id.Uid],
             timeout: TimeSpan.FromSeconds(90), cancellation: cancellation);
     }
@@ -95,7 +95,7 @@ public static partial class Backend
     {
         var scope = item.Id.Scope;
         var data = await Cli.RunAsync(scope.Engine.Command(), [.. scope.EngineArgs, "inspect", "--type", "container", item.Id.Uid], cancellation: cancellation);
-        return Json.ParseObjects(data).FirstOrDefault() ?? throw new Failure("Risorsa assente.");
+        return Json.ParseObjects(data).FirstOrDefault() ?? throw new Failure(Messages.ResourceMissing);
     }
 
     /// <summary>Values of variables with a sensitive name, so log lines that print them are masked.</summary>
@@ -119,7 +119,7 @@ public static partial class Backend
                     if (env["name"].S() is { } name && Cli.Redact(name) != name && env["value"].S() is { } value) secrets.Add(value);
                 }
             }
-            if (!item.Containers.Contains(container)) throw new Failure("Seleziona un container per i log.");
+            if (!item.Containers.Contains(container)) throw new Failure(Messages.SelectLogContainer);
             await Cli.RunAsync("kubectl", [.. scope.KubeArgs, "logs", item.Id.Kind + "/" + item.Name, "-c", container, "--tail=100", "--follow"],
                 timeout: Timeout.InfiniteTimeSpan, secrets: secrets, stream: receive, cancellation: cancellation);
             return;

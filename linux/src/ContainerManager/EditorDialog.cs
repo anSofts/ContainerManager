@@ -24,10 +24,10 @@ internal sealed class EditorDialog
     private readonly Box preview = Ui.VBox(18);
     private readonly Label message = Ui.Text("");
     private readonly Label error = Ui.ErrorLabel();
-    private readonly Button previewButton = Gtk.Button.NewWithLabel("Anteprima");
-    private readonly Button applyButton = Gtk.Button.NewWithLabel("Applica");
-    private readonly Button backButton = Gtk.Button.NewWithLabel("Indietro");
-    private readonly Button saveButton = Gtk.Button.NewWithLabel("Salva piano…");
+    private readonly Button previewButton = Gtk.Button.NewWithLabel(UiText.Preview);
+    private readonly Button applyButton = Gtk.Button.NewWithLabel(UiText.Apply);
+    private readonly Button backButton = Gtk.Button.NewWithLabel(UiText.Back);
+    private readonly Button saveButton = Gtk.Button.NewWithLabel(UiText.SavePlan);
     private readonly Spinner busy = Spinner.New();
     private Change change = new();
     private bool finished;
@@ -37,7 +37,7 @@ internal sealed class EditorDialog
         this.item = item;
         this.config = config;
         this.refresh = refresh;
-        dialog.SetTitle("Modifica container");
+        dialog.SetTitle(UiText.EditContainer);
         dialog.SetContentWidth(580);
         dialog.SetContentHeight(620);
 
@@ -56,12 +56,12 @@ internal sealed class EditorDialog
 
         var form = Ui.VBox(18);
         form.Append(Ui.Text(item.Id.Scope.Title + " › " + item.Name, "dim-label"));
-        form.Append(Group("Pubblicazione TCP su 127.0.0.1", (hostPort, "Porta host"), (containerPort, "Porta container")));
-        var variables = Group("Aggiungi o aggiorna una variabile", (variable, "Nome"));
-        value.SetTitle("Valore");
+        form.Append(Group(UiText.TcpPublishing, (hostPort, UiText.HostPortField), (containerPort, UiText.ContainerPortField)));
+        var variables = Group(UiText.AddOrUpdateVariable, (variable, UiText.NameShort));
+        value.SetTitle(UiText.Value);
         variables.Add(value);
         form.Append(variables);
-        form.Append(Group("Collega un volume esistente", (volume, "Nome volume"), (destination, "Nuova destinazione (es. /data)")));
+        form.Append(Group(UiText.AttachVolume, (volume, UiText.VolumeName), (destination, UiText.NewDestination)));
         pages.AddNamed(form, "form");
         pages.AddNamed(preview, "preview");
 
@@ -154,22 +154,22 @@ internal sealed class EditorDialog
         }
         message.Set("");
         while (preview.GetFirstChild() is { } child) preview.Remove(child);
-        preview.Append(Ui.List("Differenze", change.Differences(config)));
+        preview.Append(Ui.List(UiText.Differences, change.Differences(config)));
         var steps = Ui.VBox(6);
         if (item.Id.Scope.Engine == Engine.Docker)
         {
-            steps.Append(Ui.Text("Cosa succede", "heading"));
+            steps.Append(Ui.Text(UiText.WhatHappens, "heading"));
             foreach (var line in new[]
             {
-                $"• Lo strato scrivibile viene copiato in un’immagine snapshot e nasce una copia ferma con il nome «{item.Name}».",
-                $"• L’originale resta fermo come «{item.Name}.cm-backup-…», con i suoi log, e si può ripristinare dalla sua scheda.",
-                "• I volumi sono condivisi, non copiati: le scritture future non si annullano con il ripristino. Non avviare insieme copia e backup.",
-                $"• La copia usa l’immagine snapshot: l’immagine «{config.Image}» non è più collegata e un suo aggiornamento non verrà applicato.",
-                "• La rete bridge può assegnare un nuovo IP. Se un controllo fallisce, copia e snapshot vengono rimossi.",
+                Localized.F(UiText.EditStep1, item.Name),
+                Localized.F(UiText.EditStep2, item.Name),
+                UiText.EditStep3,
+                Localized.F(UiText.EditStep4, config.Image),
+                UiText.EditStep5,
             })
                 steps.Append(Ui.Text(line));
         }
-        else steps.Append(Ui.Text("Il piano non modifica lo strato scrivibile, i mount o la configurazione del container."));
+        else steps.Append(Ui.Text(UiText.PlanOnly));
         preview.Append(steps);
         SetPage(preview: true);
     }
@@ -177,7 +177,7 @@ internal sealed class EditorDialog
     private async void SavePlan()
     {
         var chooser = FileDialog.New();
-        chooser.SetInitialName(item.Name + "-modifiche.txt");
+        chooser.SetInitialName(Localized.F(UiText.PlanFileName, item.Name));
         try
         {
             var file = await chooser.SaveAsync(Ui.WindowOf(dialog));
@@ -201,7 +201,7 @@ internal sealed class EditorDialog
         operations.Run(item, async () =>
         {
             var backup = await Backend.ApplyAsync(request, item, config);
-            message.Set("Originale conservato come " + backup);
+            message.Set(Localized.F(UiText.OriginalKeptAs, backup));
             finished = true;
         }, () =>
         {

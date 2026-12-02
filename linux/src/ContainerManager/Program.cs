@@ -8,6 +8,7 @@ public static class Program
 
     public static int Main(string[] args)
     {
+        Localized.ApplyLanguageOverride();
         Adw.Module.Initialize();
         var app = Adw.Application.New(AppId, Gio.ApplicationFlags.HandlesOpen);
         MainWindow? window = null;

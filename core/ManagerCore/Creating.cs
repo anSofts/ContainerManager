@@ -65,7 +65,7 @@ public sealed class NewContainer
             }
             else { current.Append(c); started = true; }
         }
-        if (quote is not null || escaping) throw new Failure("Comando non valido: virgolette non chiuse.");
+        if (quote is not null || escaping) throw new Failure(Messages.UnclosedQuotes);
         if (started) args.Add(current.ToString());
         return args;
     }
@@ -79,7 +79,7 @@ public sealed class NewContainer
     /// <summary>A folder of this computer: a drive path on Windows, an absolute path elsewhere.</summary>
     internal static bool IsBind(string source) => OperatingSystem.IsWindows() ? WindowsPath.IsMatch(source) : source.StartsWith('/');
 
-    private static string BindExample => OperatingSystem.IsWindows() ? "un percorso assoluto di Windows, per esempio C:\\dati" : "un percorso assoluto, per esempio /home/utente/dati";
+    private static string BindExample => OperatingSystem.IsWindows() ? Messages.BindExampleWindows : Messages.BindExampleUnix;
 
     internal static bool ValidTarget(string target) =>
         target.StartsWith('/') && target != "/" && !target.Contains(',') && !target.Contains(':') && !target.Split('/').Contains("..");
@@ -89,33 +89,33 @@ public sealed class NewContainer
         Arguments(Command);
         var reference = Image.Trim();
         if (reference.Length == 0 || reference.StartsWith('-') || reference.Any(char.IsWhiteSpace) || !ImagePattern.IsMatch(reference))
-            throw new Failure("Indica un’immagine valida, per esempio nginx:alpine.");
+            throw new Failure(Messages.InvalidImage);
         if (Name.Length > 0 && !NamePattern.IsMatch(Name))
-            throw new Failure("Il nome può contenere lettere, cifre, punto, trattino e trattino basso.");
+            throw new Failure(Messages.InvalidName);
         var hostPorts = new HashSet<string>();
         foreach (var port in ActivePorts)
         {
             if (!(ushort.TryParse(port.Host, out var host) && host > 0) || !(ushort.TryParse(port.Container, out var inner) && inner > 0))
-                throw new Failure("Le porte devono essere comprese tra 1 e 65535.");
-            if (!hostPorts.Add(port.Host + (port.Udp ? "/udp" : "/tcp"))) throw new Failure($"La porta host {port.Host} è indicata due volte.");
+                throw new Failure(Messages.PortRange);
+            if (!hostPorts.Add(port.Host + (port.Udp ? "/udp" : "/tcp"))) throw Failure.Of(Messages.HostPortTwice, port.Host);
         }
         var names = new HashSet<string>();
         foreach (var variable in ActiveVariables)
         {
             if (!VariablePattern.IsMatch(variable.Name) || variable.Value.Contains('\n') || variable.Value.Contains('\r') || variable.Value.Contains('\0'))
-                throw new Failure($"Variabile «{variable.Name}» non valida: nome alfanumerico, valore su una sola riga.");
-            if (!names.Add(variable.Name)) throw new Failure($"La variabile {variable.Name} è indicata due volte.");
+                throw Failure.Of(Messages.InvalidVariable, variable.Name);
+            if (!names.Add(variable.Name)) throw Failure.Of(Messages.VariableTwice, variable.Name);
         }
         foreach (var volume in ActiveVolumes)
         {
             var named = NamePattern.IsMatch(volume.Source);
             var bind = IsBind(volume.Source);
             if (!(named || bind) || volume.Source.Contains(',') || volume.Source.Contains('\n'))
-                throw new Failure("Sorgente del volume non valida: un nome di volume o " + BindExample + ".");
+                throw Failure.Of(Messages.InvalidVolumeSource, BindExample);
             if (bind && !Directory.Exists(volume.Source) && !File.Exists(volume.Source))
-                throw new Failure($"La cartella {volume.Source} non esiste su questo PC.");
+                throw Failure.Of(Messages.FolderMissing, volume.Source);
             if (!ValidTarget(volume.Target))
-                throw new Failure("La destinazione del volume deve essere un percorso assoluto nel container.");
+                throw new Failure(Messages.InvalidVolumeTarget);
         }
     }
 
@@ -182,7 +182,7 @@ public static partial class Backend
     /// </summary>
     public static async Task<string> CreateAsync(NewContainer request, Scope scope, Action<string> progress, CancellationToken cancellation = default)
     {
-        if (!scope.Engine.RunsContainers()) throw new Failure("Per Kubernetes crea le risorse con un manifest.");
+        if (!scope.Engine.RunsContainers()) throw new Failure(Messages.KubernetesUseManifest);
         request.Validate();
         // Refuse occupied host ports before anything is created.
         foreach (var port in request.ActivePorts) await EnsurePortFreeAsync(port.Host, scope, excluding: "", cancellation);
@@ -200,18 +200,18 @@ public static partial class Backend
             // minutes. The last line printed is the new container's ID.
             var lines = new LogBuffer(16_384);
             var secrets = request.ActiveVariables.Select(v => v.Value).Where(v => v.Length >= 4).ToList();
-            progress("Creazione da " + request.Image + "…\n");
+            progress(Localized.F(Messages.CreatingFrom, request.Image) + "\n");
             await Cli.RunAsync(scope.Engine.Command(), [.. scope.EngineArgs, .. request.CreateArguments(scope.Engine, envPath)],
                 timeout: TimeSpan.FromMinutes(30), secrets: secrets,
                 stream: chunk => { lines.Append(chunk); progress(chunk); }, cancellation: cancellation);
             var id = CreatedId(lines.Snapshot())
-                ?? throw new Failure("Il motore non ha restituito l’identificativo del nuovo container. Aggiorna l’elenco per verificarlo.");
+                ?? throw new Failure(Messages.NoContainerId);
             if (request.Start)
             {
-                progress("Avvio…\n");
+                progress(Messages.Starting + "\n");
                 await Cli.RunAsync(scope.Engine.Command(), [.. scope.EngineArgs, "start", id], timeout: TimeSpan.FromMinutes(2), cancellation: cancellation);
             }
-            progress("Fatto.\n");
+            progress(Messages.Done + "\n");
             return id;
         }
         finally

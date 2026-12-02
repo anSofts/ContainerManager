@@ -8,6 +8,7 @@ public partial class App : Application
 {
     public App()
     {
+        Localized.ApplyLanguageOverride();
         // Fluent controls, Mica backdrop and light/dark theme that follow Windows settings.
         ThemeMode = ThemeMode.System;
         DispatcherUnhandledException += OnUnhandled;

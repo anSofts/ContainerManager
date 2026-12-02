@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>  <data name="About" xml:space="preserve"><value>Informazioni su ContainerManager</value></data>
+  <data name="AboutComments" xml:space="preserve"><value>Container Docker e Podman e risorse Kubernetes, tramite le CLI ufficiali.
+
+Nato come fork di Podman Desktop (Apache-2.0); parte della logica di dominio è adattata da Podman Desktop.</value></data>
+  <data name="AddContainer" xml:space="preserve"><value>Aggiungi container</value></data>
+  <data name="AddFromFileMenu" xml:space="preserve"><value>Aggiungi container da file…</value></data>
+  <data name="AddOrUpdateVariable" xml:space="preserve"><value>Aggiungi o aggiorna una variabile</value></data>
+  <data name="AddPort" xml:space="preserve"><value>Aggiungi porta</value></data>
+  <data name="AddVariable" xml:space="preserve"><value>Aggiungi variabile</value></data>
+  <data name="AddVolume" xml:space="preserve"><value>Aggiungi volume</value></data>
+  <data name="AllFiles" xml:space="preserve"><value>Tutti i file</value></data>
+  <data name="Analyzing" xml:space="preserve"><value>Analisi del file…</value></data>
+  <data name="Apply" xml:space="preserve"><value>Applica</value></data>
+  <data name="ArchivesFilter" xml:space="preserve"><value>Archivi e progetti</value></data>
+  <data name="AttachVolume" xml:space="preserve"><value>Collega un volume esistente</value></data>
+  <data name="Automatic" xml:space="preserve"><value>Automatico</value></data>
+  <data name="Back" xml:space="preserve"><value>Indietro</value></data>
+  <data name="BackupText" xml:space="preserve"><value>È il container originale prima della modifica. Condivide i volumi con «{0}»: non eseguirli insieme. Per ripristinarlo, ferma prima «{0}», che verrà conservato come «{0}.cm-replaced-…».</value></data>
+  <data name="BackupTitle" xml:space="preserve"><value>Backup creato dalla modifica di «{0}»</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annulla</value></data>
+  <data name="ChangeReplicas" xml:space="preserve"><value>Modifica repliche…</value></data>
+  <data name="ChangeReplicasTitle" xml:space="preserve"><value>Modifica repliche</value></data>
+  <data name="Choose" xml:space="preserve"><value>Scegli…</value></data>
+  <data name="ChooseArchiveTitle" xml:space="preserve"><value>Scegli un archivio di immagine (docker save, OCI) o un file system esportato</value></data>
+  <data name="ChooseFolder" xml:space="preserve"><value>Scegli una cartella…</value></data>
+  <data name="ChooseProgram" xml:space="preserve"><value>Scegli {0}</value></data>
+  <data name="ChosenPath" xml:space="preserve"><value>Percorso scelto</value></data>
+  <data name="Close" xml:space="preserve"><value>Chiudi</value></data>
+  <data name="CommandField" xml:space="preserve"><value>Comando (facoltativo, es. /bin/sh -c &quot;sleep infinity&quot;)</value></data>
+  <data name="CommandLinePrograms" xml:space="preserve"><value>Programmi a riga di comando</value></data>
+  <data name="CommandShort" xml:space="preserve"><value>Comando</value></data>
+  <data name="ConfigurationTab" xml:space="preserve"><value>Configurazione</value></data>
+  <data name="ConfirmQuestion" xml:space="preserve"><value>{0}?</value></data>
+  <data name="Connection" xml:space="preserve"><value>Connessione</value></data>
+  <data name="Container" xml:space="preserve"><value>Container</value></data>
+  <data name="ContainerPort" xml:space="preserve"><value>Porta nel container</value></data>
+  <data name="ContainerPortField" xml:space="preserve"><value>Porta container</value></data>
+  <data name="ContainerPortTip" xml:space="preserve"><value>Porta nel container, es. 80</value></data>
+  <data name="Containers" xml:space="preserve"><value>Container</value></data>
+  <data name="Context" xml:space="preserve"><value>Contesto</value></data>
+  <data name="Create" xml:space="preserve"><value>Crea</value></data>
+  <data name="CreateContainerMenu" xml:space="preserve"><value>Crea container…</value></data>
+  <data name="CreateOrAddIn" xml:space="preserve"><value>Crea o aggiungi un container in {0}</value></data>
+  <data name="CreateStopped" xml:space="preserve"><value>Interrotto. Se il container era già stato creato, comparirà nell’elenco dopo l’aggiornamento.</value></data>
+  <data name="CreationProgress" xml:space="preserve"><value>Avanzamento della creazione</value></data>
+  <data name="DeploymentLogNote" xml:space="preserve"><value>Log di un solo pod del deployment, scelto da kubectl. Per un pod preciso selezionalo nell’elenco.</value></data>
+  <data name="DesiredReplicas" xml:space="preserve"><value>Repliche desiderate</value></data>
+  <data name="Destination" xml:space="preserve"><value>Destinazione: {0}</value></data>
+  <data name="Detail" xml:space="preserve"><value>Dettaglio</value></data>
+  <data name="DetectedAutomatically" xml:space="preserve"><value>Rilevato automaticamente</value></data>
+  <data name="Differences" xml:space="preserve"><value>Differenze</value></data>
+  <data name="DropNeedsEngine" xml:space="preserve"><value>Seleziona prima Docker o Podman e un contesto disponibile</value></data>
+  <data name="DropToAdd" xml:space="preserve"><value>Rilascia per aggiungere un container in {0}</value></data>
+  <data name="Edit" xml:space="preserve"><value>Modifica…</value></data>
+  <data name="EditContainer" xml:space="preserve"><value>Modifica container</value></data>
+  <data name="EditName" xml:space="preserve"><value>Modifica</value></data>
+  <data name="EditStep1" xml:space="preserve"><value>• Lo strato scrivibile viene copiato in un’immagine snapshot e nasce una copia ferma con il nome «{0}».</value></data>
+  <data name="EditStep2" xml:space="preserve"><value>• L’originale resta fermo come «{0}.cm-backup-…», con i suoi log, e si può ripristinare dalla sua scheda.</value></data>
+  <data name="EditStep3" xml:space="preserve"><value>• I volumi sono condivisi, non copiati: le scritture future non si annullano con il ripristino. Non avviare insieme copia e backup.</value></data>
+  <data name="EditStep4" xml:space="preserve"><value>• La copia usa l’immagine snapshot: l’immagine «{0}» non è più collegata e un suo aggiornamento non verrà applicato.</value></data>
+  <data name="EditStep5" xml:space="preserve"><value>• La rete bridge può assegnare un nuovo IP. Se un controllo fallisce, copia e snapshot vengono rimossi.</value></data>
+  <data name="Engine" xml:space="preserve"><value>Motore</value></data>
+  <data name="Environment" xml:space="preserve"><value>Ambiente</value></data>
+  <data name="EnvironmentUnavailable" xml:space="preserve"><value>Ambiente non disponibile</value></data>
+  <data name="Folder" xml:space="preserve"><value>Cartella…</value></data>
+  <data name="FolderToMount" xml:space="preserve"><value>Cartella da montare nel container</value></data>
+  <data name="FollowLog" xml:space="preserve"><value>Segui log</value></data>
+  <data name="HostPort" xml:space="preserve"><value>Porta su questo computer</value></data>
+  <data name="HostPortField" xml:space="preserve"><value>Porta host</value></data>
+  <data name="HostPortTip" xml:space="preserve"><value>Porta su questo computer, es. 8080</value></data>
+  <data name="Identifier" xml:space="preserve"><value>Identificatore</value></data>
+  <data name="Image" xml:space="preserve"><value>Immagine</value></data>
+  <data name="ImageField" xml:space="preserve"><value>Immagine (es. nginx:alpine)</value></data>
+  <data name="Images" xml:space="preserve"><value>Immagini</value></data>
+  <data name="ImageSection" xml:space="preserve"><value>Immagine</value></data>
+  <data name="ImportAndContinue" xml:space="preserve"><value>Importa e continua…</value></data>
+  <data name="ImportProgress" xml:space="preserve"><value>Avanzamento dell’importazione</value></data>
+  <data name="ImportStopped" xml:space="preserve"><value>Interrotto. L’immagine potrebbe essere stata caricata solo in parte.</value></data>
+  <data name="InvalidReplicas" xml:space="preserve"><value>Numero di repliche non valido.</value></data>
+  <data name="Kind" xml:space="preserve"><value>Tipo</value></data>
+  <data name="LoadAndContinue" xml:space="preserve"><value>Carica e continua…</value></data>
+  <data name="Loading" xml:space="preserve"><value>Caricamento…</value></data>
+  <data name="LocalOnly" xml:space="preserve"><value>Raggiungibile solo da questo computer (127.0.0.1)</value></data>
+  <data name="LocalOnlySubtitle" xml:space="preserve"><value>Pubblica le porte su 127.0.0.1</value></data>
+  <data name="LocalOnlyTitle" xml:space="preserve"><value>Raggiungibile solo da questo computer</value></data>
+  <data name="LogTab" xml:space="preserve"><value>Log</value></data>
+  <data name="MainMenu" xml:space="preserve"><value>Menu principale</value></data>
+  <data name="Missing" xml:space="preserve"><value>Mancante</value></data>
+  <data name="NameField" xml:space="preserve"><value>Nome (facoltativo)</value></data>
+  <data name="NameShort" xml:space="preserve"><value>Nome</value></data>
+  <data name="Namespace" xml:space="preserve"><value>Namespace</value></data>
+  <data name="NamespaceHint" xml:space="preserve"><value>{0} Inserisci un namespace accessibile.</value></data>
+  <data name="NamespaceInputTip" xml:space="preserve"><value>Nome namespace, poi Invio</value></data>
+  <data name="NamespaceName" xml:space="preserve"><value>Nome namespace</value></data>
+  <data name="NeedsCommandNote" xml:space="preserve"><value>Il file system importato non ha un comando predefinito: indicane uno, per esempio /bin/sh -c &quot;sleep infinity&quot;.</value></data>
+  <data name="NestedArchive" xml:space="preserve"><value>Archivio interno: {0}</value></data>
+  <data name="NewContainer" xml:space="preserve"><value>Nuovo container</value></data>
+  <data name="NewDestination" xml:space="preserve"><value>Nuova destinazione (es. /data)</value></data>
+  <data name="NewDestinationShort" xml:space="preserve"><value>Nuova destinazione</value></data>
+  <data name="NewImageName" xml:space="preserve"><value>Nome della nuova immagine</value></data>
+  <data name="NoContext" xml:space="preserve"><value>Nessun contesto configurato.</value></data>
+  <data name="NoContextFor" xml:space="preserve"><value>Nessun contesto disponibile per {0}.</value></data>
+  <data name="None" xml:space="preserve"><value>Nessuno</value></data>
+  <data name="NoPodmanConnection" xml:space="preserve"><value>Nessuna connessione Podman configurata. Crea una macchina con «podman machine init».</value></data>
+  <data name="NoSelection" xml:space="preserve"><value>Nessuna risorsa selezionata</value></data>
+  <data name="Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="OriginalKeptAs" xml:space="preserve"><value>Originale conservato come {0}</value></data>
+  <data name="PathInContainer" xml:space="preserve"><value>Percorso nel container</value></data>
+  <data name="PlanFileName" xml:space="preserve"><value>{0}-modifiche.txt</value></data>
+  <data name="PlanOnly" xml:space="preserve"><value>Il piano non modifica lo strato scrivibile, i mount o la configurazione del container.</value></data>
+  <data name="Ports" xml:space="preserve"><value>Porte</value></data>
+  <data name="Preview" xml:space="preserve"><value>Anteprima</value></data>
+  <data name="Programs" xml:space="preserve"><value>Programmi</value></data>
+  <data name="ProgramsFilter" xml:space="preserve"><value>Programmi (*.exe)</value></data>
+  <data name="ProgramsText" xml:space="preserve"><value>L’app usa le CLI ufficiali dei motori. Di norma le trova da sola nel PATH e nei percorsi di installazione standard; indica un percorso solo se si trovano altrove.</value></data>
+  <data name="PublishedPorts" xml:space="preserve"><value>Porte pubblicate</value></data>
+  <data name="ReadOnly" xml:space="preserve"><value>Sola lettura</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Aggiorna</value></data>
+  <data name="RefreshTip" xml:space="preserve"><value>Aggiorna (F5 o Ctrl+R)</value></data>
+  <data name="RefreshTipShort" xml:space="preserve"><value>Aggiorna (F5)</value></data>
+  <data name="Remove" xml:space="preserve"><value>Rimuovi</value></data>
+  <data name="Replicas" xml:space="preserve"><value>Repliche</value></data>
+  <data name="ReplicasHint" xml:space="preserve"><value>Scrivi il nuovo numero e conferma con il pulsante di applicazione.</value></data>
+  <data name="Resources" xml:space="preserve"><value>Risorse</value></data>
+  <data name="Restart" xml:space="preserve"><value>Riavvia</value></data>
+  <data name="Restore" xml:space="preserve"><value>Ripristina</value></data>
+  <data name="RestoreAs" xml:space="preserve"><value>Ripristina come «{0}»…</value></data>
+  <data name="RestoreBackupText" xml:space="preserve"><value>{0} › «{1}» tornerà a chiamarsi «{2}». Entrambi i container devono essere fermi.</value></data>
+  <data name="RestoreBackupTitle" xml:space="preserve"><value>Ripristinare il backup?</value></data>
+  <data name="RestoredAs" xml:space="preserve"><value>Ripristinato come «{0}».</value></data>
+  <data name="RestoredKeeping" xml:space="preserve"><value>Ripristinato. Il container modificato è conservato come «{0}».</value></data>
+  <data name="SavePlan" xml:space="preserve"><value>Salva piano…</value></data>
+  <data name="SelectDockerOrPodman" xml:space="preserve"><value>Seleziona Docker o Podman: Kubernetes prende le immagini da un registro.</value></data>
+  <data name="Settings" xml:space="preserve"><value>Impostazioni</value></data>
+  <data name="SettingsTip" xml:space="preserve"><value>Impostazioni (Ctrl+,)</value></data>
+  <data name="Shortcuts" xml:space="preserve"><value>Scorciatoie</value></data>
+  <data name="ShortcutsLabel" xml:space="preserve"><value>Scorciatoie: {0}</value></data>
+  <data name="ShortcutsText" xml:space="preserve"><value>Ctrl+1/2/3 motore · F5 o Ctrl+R aggiorna · Ctrl+N crea container · Ctrl+O aggiungi da file · Ctrl+, impostazioni.</value></data>
+  <data name="Start" xml:space="preserve"><value>Avvia</value></data>
+  <data name="StartAfterCreate" xml:space="preserve"><value>Avvia dopo la creazione</value></data>
+  <data name="StartAnyway" xml:space="preserve"><value>Avvia comunque</value></data>
+  <data name="StartBackupText" xml:space="preserve"><value>«{0}» condivide i volumi con «{1}». Se entrambi sono in esecuzione, i dati sui volumi possono corrompersi.</value></data>
+  <data name="StartBackupTitle" xml:space="preserve"><value>Avviare il backup?</value></data>
+  <data name="State" xml:space="preserve"><value>Stato</value></data>
+  <data name="StateTab" xml:space="preserve"><value>Stato</value></data>
+  <data name="Stop" xml:space="preserve"><value>Ferma</value></data>
+  <data name="Stopping" xml:space="preserve"><value>Interrompi</value></data>
+  <data name="TcpPublishing" xml:space="preserve"><value>Pubblicazione TCP su 127.0.0.1</value></data>
+  <data name="TextFilter" xml:space="preserve"><value>Testo</value></data>
+  <data name="UseManifestTip" xml:space="preserve"><value>Per Kubernetes crea le risorse con un manifest.</value></data>
+  <data name="Value" xml:space="preserve"><value>Valore</value></data>
+  <data name="VariableName" xml:space="preserve"><value>Nome variabile</value></data>
+  <data name="VariablePlaceholder" xml:space="preserve"><value>NOME</value></data>
+  <data name="Variables" xml:space="preserve"><value>Variabili d’ambiente</value></data>
+  <data name="VariablesNote" xml:space="preserve"><value>I valori passano al motore tramite un file temporaneo leggibile solo dal tuo utente, mai sulla riga di comando.</value></data>
+  <data name="VolumeName" xml:space="preserve"><value>Nome volume</value></data>
+  <data name="VolumeOrFolder" xml:space="preserve"><value>Volume o cartella</value></data>
+  <data name="VolumeOrFolderTip" xml:space="preserve"><value>Volume con nome o cartella di questo computer</value></data>
+  <data name="VolumePlaceholderUnix" xml:space="preserve"><value>nome-volume o /percorso</value></data>
+  <data name="VolumePlaceholderWindows" xml:space="preserve"><value>nome-volume o C:\percorso</value></data>
+  <data name="Volumes" xml:space="preserve"><value>Volumi</value></data>
+  <data name="VolumesAndMounts" xml:space="preserve"><value>Volumi e mount</value></data>
+  <data name="VolumesNote" xml:space="preserve"><value>Un volume con nome o una cartella di questo computer (percorso assoluto).</value></data>
+  <data name="WhatHappens" xml:space="preserve"><value>Cosa succede</value></data>
+</root>

@@ -4,8 +4,37 @@ using System.Text.Json.Nodes;
 
 namespace ContainerManager.Core;
 
-/// <summary>Error shown to the user as is, already in Italian.</summary>
-public sealed class Failure(string message) : Exception(message);
+/// <summary>Error shown to the user as is, already in the user's language.</summary>
+public sealed class Failure(string message) : Exception(message)
+{
+    /// <summary>A failure from a <see cref="Messages"/> format and its arguments.</summary>
+    public static Failure Of(string format, params object?[] args) => new(Localized.F(format, args));
+}
+
+/// <summary>Formats a <see cref="Messages"/> text in the user's culture.</summary>
+public static class Localized
+{
+    /// <summary>
+    /// Uses the language in CONTAINERMANAGER_LANGUAGE (e.g. "en", "it") instead of the
+    /// system's. Called once at startup, before any window is created.
+    /// </summary>
+    public static void ApplyLanguageOverride()
+    {
+        if (Environment.GetEnvironmentVariable("CONTAINERMANAGER_LANGUAGE") is not { Length: > 0 } name) return;
+        try
+        {
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(name);
+            System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
+            System.Globalization.CultureInfo.CurrentUICulture = culture;
+        }
+        catch (System.Globalization.CultureNotFoundException)
+        {
+        }
+    }
+
+    public static string F(string format, params object?[] args) =>
+        string.Format(System.Globalization.CultureInfo.CurrentCulture, format, args);
+}
 
 /// <summary>
 /// Container engines available on Windows. Podman takes the place that Apple Container
@@ -43,7 +72,7 @@ public sealed record Scope(Engine Engine, string Context = "", string Namespace 
     /// Podman on Linux runs without a machine: this pseudo-connection uses the local
     /// service of the current user, with no <c>--connection</c> option.
     /// </summary>
-    public const string LocalPodman = "Locale";
+    public static string LocalPodman => Messages.LocalPodman;
 
     /// <summary>Global options that pin every command to the selected context or connection.</summary>
     public IReadOnlyList<string> EngineArgs => Engine switch
@@ -69,6 +98,8 @@ public sealed record Resource(ResourceId Id, string Name, string State, string I
 {
     public IReadOnlyList<string> Containers { get; init; } = [];
     public int Replicas { get; init; }
+    /// <summary>Ready replicas of a deployment; null for other kinds.</summary>
+    public int? Ready { get; init; }
 }
 
 /// <summary>Typed reads on System.Text.Json nodes that never throw on a type mismatch.</summary>
@@ -105,11 +136,11 @@ internal static class Json
     {
         try
         {
-            return JsonNode.Parse(data) as JsonObject ?? throw new Failure("Formato JSON imprevisto.");
+            return JsonNode.Parse(data) as JsonObject ?? throw new Failure(Messages.UnexpectedJson);
         }
         catch (System.Text.Json.JsonException)
         {
-            throw new Failure("Formato JSON imprevisto.");
+            throw new Failure(Messages.UnexpectedJson);
         }
     }
 
@@ -120,12 +151,12 @@ internal static class Json
             var node = data.Length == 0 ? null : JsonNode.Parse(data);
             // Podman prints "null" or nothing for an empty list.
             if (node is null) return [];
-            if (node is not JsonArray array || array.Any(row => row is not JsonObject)) throw new Failure("Atteso un array JSON.");
+            if (node is not JsonArray array || array.Any(row => row is not JsonObject)) throw new Failure(Messages.ExpectedJsonArray);
             return array.Cast<JsonObject>().ToList();
         }
         catch (System.Text.Json.JsonException)
         {
-            throw new Failure("Atteso un array JSON.");
+            throw new Failure(Messages.ExpectedJsonArray);
         }
     }
 }

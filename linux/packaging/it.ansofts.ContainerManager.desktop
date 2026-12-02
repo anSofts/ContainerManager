@@ -1,8 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=ContainerManager
-GenericName=Gestione container
-Comment=Gestisci container Docker e Podman e risorse Kubernetes
+GenericName=Container Manager
+GenericName[it]=Gestione container
+Comment=Manage Docker and Podman containers and Kubernetes resources
+Comment[it]=Gestisci container Docker e Podman e risorse Kubernetes
 Exec=containermanager %f
 Icon=it.ansofts.ContainerManager
 Terminal=false

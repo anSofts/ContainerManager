@@ -24,7 +24,7 @@ public partial class ImporterWindow : Window
         InitializeComponent();
         this.path = path;
         this.scope = scope;
-        TargetText.Text = "Destinazione: " + scope.Title;
+        TargetText.Text = Localized.F(UiText.Destination, scope.Title);
         FileText.Text = Path.GetFileName(path);
         FileText.ToolTip = path;
         Loaded += (_, _) => Analyze();
@@ -40,14 +40,14 @@ public partial class ImporterWindow : Window
             plan = result;
             SummaryText.Text = result.Summary;
             SummaryText.Show(true);
-            NestedText.Text = "Archivio interno: " + result.Nested;
+            NestedText.Text = Localized.F(UiText.NestedArchive, result.Nested);
             NestedText.Show(result.Nested is not null);
             ReferencePanel.Show(result.Kind == ImportKind.Filesystem);
             ReferenceBox.Text = Backend.SuggestedReference(path);
-            StartButton.Content = result.Kind == ImportKind.Image ? "Carica e continua…" : "Importa e continua…";
+            StartButton.Content = result.Kind == ImportKind.Image ? UiText.LoadAndContinue : UiText.ImportAndContinue;
             if (result.Kind == ImportKind.Compose) ShowError(Backend.ComposeUnsupported);
-            else if (!scope.Engine.RunsContainers()) ShowError("Seleziona Docker o Podman: Kubernetes prende le immagini da un registro.");
-            else if (scope.Context.Length == 0) ShowError("Nessun contesto disponibile per " + scope.Engine.Title() + ".");
+            else if (!scope.Engine.RunsContainers()) ShowError(UiText.SelectDockerOrPodman);
+            else if (scope.Context.Length == 0) ShowError(Localized.F(UiText.NoContextFor, scope.Engine.Title()));
             else StartButton.IsEnabled = true;
         }
         catch (Failure failure)
@@ -71,7 +71,7 @@ public partial class ImporterWindow : Window
 
     private void SetRunning(bool running)
     {
-        CancelButton.Content = running ? "Interrompi" : "Annulla";
+        CancelButton.Content = running ? UiText.Stopping : UiText.Cancel;
         StartButton.IsEnabled = !running && plan is not null;
         ReferenceBox.IsEnabled = !running;
         Busy.Show(running);
@@ -97,7 +97,7 @@ public partial class ImporterWindow : Window
         }
         catch (Exception error) when (error is Failure or OperationCanceledException or IOException or UnauthorizedAccessException)
         {
-            ShowError(token.IsCancellationRequested ? "Interrotto. L’immagine potrebbe essere stata caricata solo in parte." : error.Message);
+            ShowError(token.IsCancellationRequested ? UiText.ImportStopped : error.Message);
         }
         finally
         {

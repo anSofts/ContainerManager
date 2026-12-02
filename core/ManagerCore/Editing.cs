@@ -39,19 +39,19 @@ public sealed class Change
         if (HostPort.Length > 0 || ContainerPort.Length > 0)
         {
             if (!(ushort.TryParse(HostPort, out var host) && host > 0) || !(ushort.TryParse(ContainerPort, out var inner) && inner > 0))
-                throw new Failure("Le porte devono essere comprese tra 1 e 65535.");
+                throw new Failure(Messages.PortRange);
         }
         if (Variable.Length > 0 || Value.Length > 0)
         {
             if (!Regex.IsMatch(Variable, "^[A-Za-z_][A-Za-z0-9_]*$") || Value.Contains('\0'))
-                throw new Failure("Nome o valore della variabile non valido.");
+                throw new Failure(Messages.InvalidVariableChange);
         }
         if (Volume.Length > 0 || Destination.Length > 0)
         {
             if (!Regex.IsMatch(Volume, "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$") || !NewContainer.ValidTarget(Destination))
-                throw new Failure("Indica un volume nominato e un percorso assoluto nel container.");
+                throw new Failure(Messages.InvalidVolumeChange);
         }
-        if (Empty) throw new Failure("Nessuna modifica proposta.");
+        if (Empty) throw new Failure(Messages.NoChange);
     }
 
     public List<string> Differences(Configuration config)
@@ -60,10 +60,10 @@ public sealed class Change
         if (HostPort.Length > 0)
         {
             var previous = config.Ports.Where(p => p.EndsWith(" → " + ContainerPort + "/tcp", StringComparison.Ordinal)).ToList();
-            rows.Add((previous.Count == 0 ? "Nessuna porta pubblicata" : string.Join(", ", previous)) + " → 127.0.0.1:" + HostPort + " → " + ContainerPort + "/tcp");
+            rows.Add((previous.Count == 0 ? Messages.NoPublishedPort : string.Join(", ", previous)) + " → 127.0.0.1:" + HostPort + " → " + ContainerPort + "/tcp");
         }
-        if (Variable.Length > 0) rows.Add(Variable + (config.Variables.Contains(Variable) ? ": •••• → nuovo valore ••••" : ": assente → ••••"));
-        if (Volume.Length > 0) rows.Add("Aggiungi volume " + Volume + " → " + Destination + " (lettura/scrittura)");
+        if (Variable.Length > 0) rows.Add(Localized.F(config.Variables.Contains(Variable) ? Messages.VariableNewValue : Messages.VariableAdded, Variable));
+        if (Volume.Length > 0) rows.Add(Localized.F(Messages.AddVolume, Volume, Destination));
         return rows;
     }
 }
@@ -73,10 +73,10 @@ public static partial class Backend
     public static async Task<Configuration> ConfigurationAsync(Resource item, CancellationToken cancellation = default)
     {
         var scope = item.Id.Scope;
-        if (!scope.Engine.RunsContainers()) throw new Failure("Configurazione governata da Kubernetes.");
+        if (!scope.Engine.RunsContainers()) throw new Failure(Messages.GovernedByKubernetes);
         var raw = await InspectAsync(item, cancellation);
         if (raw["Id"].S() != item.Id.Uid || raw["Config"] is not JsonObject config || raw["HostConfig"] is not JsonObject host)
-            throw new Failure("Ispezione del container incompatibile.");
+            throw new Failure(Messages.InspectIncompatible);
         var mounts = raw["Mounts"].Objects().ToList();
         var entries = mounts.Select(m =>
         {
@@ -94,7 +94,7 @@ public static partial class Backend
             return new Configuration
             {
                 Raw = raw, Ports = ports, Variables = variables, Mounts = entries, Image = image,
-                Limitation = reason ?? "Podman: la ricreazione verificata con backup è disponibile solo per Docker. È disponibile il piano delle modifiche.",
+                Limitation = reason ?? Messages.PodmanPlanOnly,
             };
         }
         var endpoint = Text(await Cli.RunAsync("docker", ["context", "inspect", scope.Context, "--format", "{{.Endpoints.docker.Host}}"], cancellation: cancellation)).Trim();
@@ -102,14 +102,14 @@ public static partial class Backend
         if (reason is null)
         {
             var networks = raw["NetworkSettings"]?["Networks"].O() ?? [];
-            if (local is null) reason = "La ricreazione verificata richiede l’endpoint locale di Docker (named pipe su Windows, socket Unix su Linux).";
-            else if (raw["State"]?["Status"].S() is not ("created" or "exited")) reason = "Ferma il container prima della ricreazione.";
+            if (local is null) reason = Messages.NeedsLocalEndpoint;
+            else if (raw["State"]?["Status"].S() is not ("created" or "exited")) reason = Messages.StopContainerFirst;
             else if (host["AutoRemove"].B() == true || host["RestartPolicy"]?["Name"].S() is not (null or "" or "no"))
-                reason = "Rimozione o avvio automatico incompatibili con il ripristino.";
+                reason = Messages.AutoRemoveRestart;
             else if (host["NetworkMode"].S() is not ("default" or "bridge" or null) || networks.Any(n => n.Key != "bridge"))
-                reason = "La rete personalizzata richiede la configurazione originale.";
+                reason = Messages.CustomNetwork;
             else if (mounts.Any(m => m["Type"].S() is not ("volume" or "bind")) || host["VolumesFrom"].Strings().Any() || host["Links"].Strings().Any())
-                reason = "Mount speciali o riferimenti ad altri container richiedono ripristino manuale.";
+                reason = Messages.SpecialMounts;
         }
         return new Configuration { Raw = raw, Ports = ports, Variables = variables, Mounts = entries, Limitation = reason, Endpoint = local, Image = image };
     }
@@ -140,9 +140,9 @@ public static partial class Backend
     {
         var labels = (config["Labels"] ?? config["labels"]).O() ?? [];
         if (labels.Any(l => l.Key.StartsWith("com.docker.compose.", StringComparison.Ordinal)))
-            return "Risorsa Compose. Aggiorna il servizio nel file Compose.";
+            return Messages.ComposeResource;
         if (labels.Any(l => l.Key.StartsWith("io.kubernetes.", StringComparison.Ordinal) || l.Key.StartsWith("com.docker.swarm.", StringComparison.Ordinal)))
-            return "Risorsa orchestrata. Aggiorna il manifest del controller.";
+            return Messages.OrchestratedResource;
         return null;
     }
 
@@ -158,7 +158,7 @@ public static partial class Backend
         if (fresh.Limitation is { } limit) throw new Failure(limit);
         if (fresh.Endpoint is not { } endpoint || endpoint != reviewed.Endpoint || !JsonNode.DeepEquals(fresh.Raw, reviewed.Raw)
             || fresh.Raw["Config"]?.DeepClone() is not JsonObject config || fresh.Raw["HostConfig"]?.DeepClone() is not JsonObject host)
-            throw new Failure("Configurazione cambiata. Riapri l’anteprima.");
+            throw new Failure(Messages.ConfigurationChanged);
         var scope = item.Id.Scope;
         var prefix = scope.EngineArgs;
         var token = Token();
@@ -170,7 +170,7 @@ public static partial class Backend
         var mountSpecs = host["Mounts"].Objects().Select(m => (JsonObject)m.DeepClone()).ToList();
         foreach (var mount in mounts.Where(m => m["Type"].S() == "volume"))
         {
-            if (mount["Destination"].S() is not { } destination || mount["Name"].S() is not { } name) throw new Failure("Identità volume non verificabile.");
+            if (mount["Destination"].S() is not { } destination || mount["Name"].S() is not { } name) throw new Failure(Messages.VolumeIdentity);
             var spec = mountSpecs.FindIndex(m => m["Target"].S() == destination);
             var bound = bindings.FindIndex(b => b == destination || b.StartsWith(destination + ":", StringComparison.Ordinal));
             if (spec >= 0) mountSpecs[spec]["Source"] = name;
@@ -180,7 +180,7 @@ public static partial class Backend
         }
         if (change.Volume.Length > 0)
         {
-            if (mounts.Any(m => m["Destination"].S() == change.Destination)) throw new Failure("Destinazione già montata. Il volume esistente viene conservato.");
+            if (mounts.Any(m => m["Destination"].S() == change.Destination)) throw new Failure(Messages.DestinationMounted);
             await Cli.RunAsync("docker", [.. prefix, "volume", "inspect", "--format", "{{.Name}}", change.Volume], cancellation: cancellation);
             mountSpecs.Add(new JsonObject
             {
@@ -210,7 +210,7 @@ public static partial class Backend
         }
         var image = Text(await Cli.RunAsync("docker", [.. prefix, "commit", "--message", "ContainerManager snapshot of " + item.Name, item.Id.Uid],
             timeout: TimeSpan.FromMinutes(3), cancellation: cancellation)).Trim();
-        if (!image.StartsWith("sha256:", StringComparison.Ordinal)) throw new Failure("Snapshot Docker non confermato.");
+        if (!image.StartsWith("sha256:", StringComparison.Ordinal)) throw new Failure(Messages.SnapshotNotConfirmed);
         config["Image"] = image;
         config["HostConfig"] = host;
 
@@ -220,20 +220,20 @@ public static partial class Backend
         var keepForManualRestore = false;
         try
         {
-            created = await CreateStagedAsync(config, staging, endpoint, prefix, cancellation) ?? throw new Failure("Creazione della copia non confermata.");
+            created = await CreateStagedAsync(config, staging, endpoint, prefix, cancellation) ?? throw new Failure(Messages.CopyNotConfirmed);
             // Inspect the staged copy before either public name changes. Docker may
             // normalize or discard a field even after accepting the create request.
             var staged = Json.ParseObjects(await Cli.RunAsync("docker", [.. prefix, "inspect", "--type", "container", created], cancellation: cancellation)).FirstOrDefault();
             if (staged?["Config"] is not JsonObject stagedConfig || staged["HostConfig"] is not JsonObject stagedHost)
-                throw new Failure("Ispezione della copia non disponibile.");
+                throw new Failure(Messages.CopyInspectUnavailable);
             var expectedConfig = (JsonObject)config.DeepClone();
             expectedConfig.Remove("HostConfig");
             // Docker 29 returns false for the default (null) OOM-killer opt-out on API creation.
             if (host["OomKillDisable"] is null && stagedHost["OomKillDisable"].B() == false) host["OomKillDisable"] = false;
             var fields = DifferingFields(expectedConfig, stagedConfig, "Config").Concat(DifferingFields(host, stagedHost, "HostConfig")).ToList();
-            if (fields.Count > 0) throw new Failure("Il motore ha modificato impostazioni della copia (" + string.Join(", ", fields.Take(4)) + ").");
+            if (fields.Count > 0) throw Failure.Of(Messages.EngineChangedCopy, string.Join(", ", fields.Take(4)));
             var current = await ConfigurationAsync(item, cancellation);
-            if (current.Limitation is not null || !JsonNode.DeepEquals(current.Raw, fresh.Raw)) throw new Failure("L’originale è cambiato durante la modifica.");
+            if (current.Limitation is not null || !JsonNode.DeepEquals(current.Raw, fresh.Raw)) throw new Failure(Messages.OriginalChanged);
             // From here on the swap must not be interrupted halfway.
             await Cli.RunAsync("docker", [.. prefix, "rename", item.Id.Uid, backup]);
             try
@@ -250,7 +250,7 @@ public static partial class Backend
                 {
                     // Both names are now in an unexpected state: keep every container for the user.
                     keepForManualRestore = true;
-                    throw new Failure("Ripristino manuale necessario: originale " + backup + ", copia " + staging + ".");
+                    throw Failure.Of(Messages.ManualRestoreNeeded, backup, staging);
                 }
                 throw;
             }
@@ -260,8 +260,8 @@ public static partial class Backend
         {
             if (created is not null) await Quietly(() => Cli.RunAsync("docker", [.. prefix, "rm", created]));
             await Quietly(() => Cli.RunAsync("docker", [.. prefix, "image", "rm", image]));
-            var reason = error is OperationCanceledException ? "Modifica interrotta." : error.Message;
-            throw new Failure(reason + " Copia e snapshot rimossi, originale invariato.");
+            var reason = error is OperationCanceledException ? Messages.EditInterrupted : error.Message;
+            throw Failure.Of(Messages.CopyRemoved, reason);
         }
     }
 
@@ -283,7 +283,7 @@ public static partial class Backend
     private static async Task<string?> CreateStagedAsync(JsonObject config, string name, string endpoint, IReadOnlyList<string> prefix, CancellationToken cancellation)
     {
         var version = Text(await Cli.RunAsync("docker", [.. prefix, "version", "--format", "{{.Server.APIVersion}}"], cancellation: cancellation)).Trim();
-        if (!Regex.IsMatch(version, @"^[0-9]+\.[0-9]+$")) throw new Failure("Versione API Docker non valida.");
+        if (!Regex.IsMatch(version, @"^[0-9]+\.[0-9]+$")) throw new Failure(Messages.InvalidApiVersion);
         using var handler = new SocketsHttpHandler
         {
             UseProxy = false,
@@ -314,7 +314,7 @@ public static partial class Backend
         using var response = await client.PostAsync($"http://localhost/v{version}/containers/create?name={Uri.EscapeDataString(name)}", body, cancellation);
         var text = await response.Content.ReadAsByteArrayAsync(cancellation);
         if (!response.IsSuccessStatusCode)
-            throw new Failure("Docker ha rifiutato la copia: " + Cli.Redact(Encoding.UTF8.GetString(text).Trim()));
+            throw Failure.Of(Messages.DockerRefusedCopy, Cli.Redact(Encoding.UTF8.GetString(text).Trim()));
         return Json.ParseObject(text)["Id"].S() is { Length: 64 } id ? id : null;
     }
 

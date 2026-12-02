@@ -77,7 +77,7 @@ public class ImportTests : IDisposable
     public void Helpers()
     {
         Assert.Equal("cm-import/my-app:latest", Backend.SuggestedReference(Path.Combine(space.Dir, "My App.tar.gz")));
-        Assert.Equal("cm-import/immagine:latest", Backend.SuggestedReference(Path.Combine(space.Dir, ".zip")));
+        Assert.Equal("cm-import/image:latest", Backend.SuggestedReference(Path.Combine(space.Dir, ".zip")));
         Assert.Equal("demo:1", Backend.LoadedReference("abc: Loading layer\nLoaded image: demo:1\n"));
         Assert.Equal("sha256:0123", Backend.LoadedReference("Loaded image ID: sha256:0123\n"));
         Assert.Equal("localhost/demo:1", Backend.LoadedReference("Loaded image(s): localhost/demo:1\n"));
@@ -123,7 +123,7 @@ public class ImportTests : IDisposable
         var plan = await Backend.AnalyzeImportAsync(space.Archive(rootfs, "fs.tgz", "-czf"));
         var image = await Backend.PerformImportAsync(plan, new Scope(Engine.Docker, "lab"), "cm-import/fs:latest", _ => { });
         Assert.Equal(new LoadedImage("cm-import/fs:latest", true), image);
-        Assert.Contains(docker.Calls, c => c.Contains("import --message Importata da ContainerManager"));
+        Assert.Contains(docker.Calls, c => c.Contains("import --message Imported by ContainerManager"));
         await Assert.ThrowsAsync<Failure>(() => Backend.PerformImportAsync(plan, new Scope(Engine.Docker, "lab"), "Bad Name", _ => { }));
         await Assert.ThrowsAsync<Failure>(() => Backend.PerformImportAsync(plan, new Scope(Engine.Kubernetes, "c", "n"), "x", _ => { }));
 

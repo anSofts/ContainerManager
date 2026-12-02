@@ -4,8 +4,28 @@
     <TargetFramework>net9.0</TargetFramework>
     <RootNamespace>ContainerManager.Core</RootNamespace>
     <AssemblyName>ManagerCore</AssemblyName>
+    <!-- English is the neutral language; Italian ships as a satellite assembly. -->
+    <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ManagerCore.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Messages.resx (English) and Messages.it.resx: the build generates the typed Messages class. -->
+    <EmbeddedResource Update="Messages.resx">
+      <StronglyTypedFileName>$(IntermediateOutputPath)Messages.g.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>ContainerManager.Core</StronglyTypedNamespace>
+      <StronglyTypedClassName>Messages</StronglyTypedClassName>
+      <PublicClass>true</PublicClass>
+    </EmbeddedResource>
+    <!-- Labels and prompts shared by the Windows and Linux interfaces. -->
+    <EmbeddedResource Update="UiText.resx">
+      <StronglyTypedFileName>$(IntermediateOutputPath)UiText.g.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>ContainerManager.Core</StronglyTypedNamespace>
+      <StronglyTypedClassName>UiText</StronglyTypedClassName>
+      <PublicClass>true</PublicClass>
+    </EmbeddedResource>
   </ItemGroup>
 </Project>

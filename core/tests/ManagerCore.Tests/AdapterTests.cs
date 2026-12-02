@@ -31,6 +31,7 @@ public class AdapterTests
             """);
         var item = Assert.Single(Backend.KubeRows(data, new Scope(Engine.Kubernetes, "lab", "dev")));
         Assert.Equal(("deployment", "2/3 pronte", 3, "api:2"), (item.Id.Kind, item.State, item.Replicas, item.Image));
+        Assert.Equal(2, item.Ready);
     }
 
     [Fact]

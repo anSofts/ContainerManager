@@ -25,9 +25,9 @@ public partial class EditorWindow : Window
         this.config = config;
         this.refresh = refresh;
         TargetText.Text = item.Id.Scope.Title + " › " + item.Name;
-        Step1.Text = $"• Lo strato scrivibile viene copiato in un’immagine snapshot e nasce una copia ferma con il nome «{item.Name}».";
-        Step2.Text = $"• L’originale resta fermo come «{item.Name}.cm-backup-…», con i suoi log, e si può ripristinare dalla sua scheda.";
-        Step4.Text = $"• La copia usa l’immagine snapshot: l’immagine «{config.Image}» non è più collegata e un suo aggiornamento non verrà applicato.";
+        Step1.Text = Localized.F(UiText.EditStep1, item.Name);
+        Step2.Text = Localized.F(UiText.EditStep2, item.Name);
+        Step4.Text = Localized.F(UiText.EditStep4, config.Image);
         var docker = item.Id.Scope.Engine == Engine.Docker;
         DockerSteps.Show(docker);
         PlanOnly.Show(!docker);
@@ -97,7 +97,7 @@ public partial class EditorWindow : Window
 
     private void OnSavePlan(object sender, RoutedEventArgs e)
     {
-        var dialog = new SaveFileDialog { FileName = item.Name + "-modifiche.txt", Filter = "Testo|*.txt" };
+        var dialog = new SaveFileDialog { FileName = Localized.F(UiText.PlanFileName, item.Name), Filter = UiText.TextFilter + "|*.txt" };
         if (dialog.ShowDialog(this) != true) return;
         try
         {
@@ -116,7 +116,7 @@ public partial class EditorWindow : Window
         operations.Run(item, async () =>
         {
             var backup = await Backend.ApplyAsync(request, item, config);
-            ShowMessage("Originale conservato come " + backup);
+            ShowMessage(Localized.F(UiText.OriginalKeptAs, backup));
             finished = true;
         }, () =>
         {

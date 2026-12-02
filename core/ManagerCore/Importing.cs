@@ -57,9 +57,9 @@ public sealed record ImportPlan(string Source, ImportKind Kind, ArchiveFormat Fo
             var name = Path.GetFileName(Source);
             return Kind switch
             {
-                ImportKind.Image => $"«{name}» contiene un’immagine (archivio di docker save o OCI). Verrà caricata nel motore; poi potrai creare il container.",
-                ImportKind.Filesystem => $"«{name}» contiene il file system di un container (docker export). Diventerà una nuova immagine; poi potrai creare il container indicando un comando.",
-                _ => $"«{name}» è un progetto Docker Compose.",
+                ImportKind.Image => Localized.F(Messages.SummaryImage, name),
+                ImportKind.Filesystem => Localized.F(Messages.SummaryFilesystem, name),
+                _ => Localized.F(Messages.SummaryCompose, name),
             };
         }
     }
@@ -72,21 +72,21 @@ public static partial class Backend
 {
     internal static readonly HashSet<string> ComposeNames = ["compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml"];
     internal static readonly HashSet<string> SystemDirs = ["bin", "etc", "usr", "lib", "sbin", "var", "root", "home"];
-    public const string ComposeUnsupported = "I progetti Compose non sono ancora supportati: avviali con «docker compose up -d» nella loro cartella.";
+    public static string ComposeUnsupported => Messages.ComposeUnsupported;
 
     /// <summary>Inspects a file and decides how it can be added. Nothing is written or loaded.</summary>
     public static async Task<ImportPlan> AnalyzeImportAsync(string path, CancellationToken cancellation = default)
     {
-        if (!File.Exists(path)) throw new Failure("File non trovato: " + path);
+        if (!File.Exists(path)) throw Failure.Of(Messages.FileNotFound, path);
         var format = ArchiveFormats.Sniff(path);
         switch (format)
         {
             case ArchiveFormat.Yaml:
                 return new ImportPlan(path, ImportKind.Compose, format, null);
             case ArchiveFormat.Zstd:
-                throw new Failure("Gli archivi zstd non sono supportati: usa .tar, .tar.gz, .tar.xz o .zip.");
+                throw new Failure(Messages.ZstdUnsupported);
             case ArchiveFormat.Unknown:
-                throw new Failure($"«{Path.GetFileName(path)}» non è un archivio riconosciuto: usa .tar, .tar.gz, .tar.bz2, .tar.xz o .zip.");
+                throw Failure.Of(Messages.NotAnArchive, Path.GetFileName(path));
         }
         var entries = await ListEntriesAsync(path, cancellation: cancellation);
         if (Classify(entries) is { } kind) return new ImportPlan(path, kind, format, null);
@@ -107,7 +107,7 @@ public static partial class Backend
                 SecureTemp.Remove(dir);
             }
         }
-        throw new Failure($"«{Path.GetFileName(path)}» non contiene un’immagine, un file system esportato o un progetto Compose.");
+        throw Failure.Of(Messages.NothingToImport, Path.GetFileName(path));
     }
 
     /// <summary>Decides the kind from the archive's top-level entries.</summary>
@@ -151,7 +151,7 @@ public static partial class Backend
         }
         catch (Failure error)
         {
-            throw new Failure("Archivio illeggibile: " + error.Message);
+            throw Failure.Of(Messages.UnreadableArchive, error.Message);
         }
         return lines;
     }
@@ -162,11 +162,11 @@ public static partial class Backend
         var output = Path.GetFullPath(Path.Combine(dir, entry.Replace('/', Path.DirectorySeparatorChar)));
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         // Checked before writing too: the entry name comes from the archive.
-        if (!output.StartsWith(root, comparison)) throw new Failure("Estrazione non riuscita.");
+        if (!output.StartsWith(root, comparison)) throw new Failure(Messages.ExtractionFailed);
         if (!Cli.TarIsBsd && ArchiveFormats.Sniff(archive) == ArchiveFormat.Zip)
         {
             using var zip = ZipFile.OpenRead(archive);
-            var item = zip.GetEntry(entry) ?? throw new Failure("Estrazione non riuscita.");
+            var item = zip.GetEntry(entry) ?? throw new Failure(Messages.ExtractionFailed);
             Directory.CreateDirectory(Path.GetDirectoryName(output)!);
             await using var source = item.Open();
             await using var target = new FileStream(output, FileMode.CreateNew);
@@ -177,7 +177,7 @@ public static partial class Backend
             // tar refuses absolute paths and ".." components unless told otherwise.
             await Cli.RunAsync(Cli.Tar, ["-xf", archive, "-C", dir, "--", entry], timeout: TimeSpan.FromMinutes(30), cancellation: cancellation);
         }
-        if (!File.Exists(output)) throw new Failure("Estrazione non riuscita.");
+        if (!File.Exists(output)) throw new Failure(Messages.ExtractionFailed);
         return output;
     }
 
@@ -190,7 +190,7 @@ public static partial class Backend
         }
         catch (InvalidDataException error)
         {
-            throw new Failure("Archivio illeggibile: " + error.Message);
+            throw Failure.Of(Messages.UnreadableArchive, error.Message);
         }
     }
 
@@ -216,7 +216,7 @@ public static partial class Backend
                     foreach (var item in zip.Entries)
                     {
                         var name = item.FullName.Replace('\\', '/');
-                        if (name.StartsWith('/') || name.Split('/').Contains("..")) throw new Failure("Archivio zip con percorsi non sicuri.");
+                        if (name.StartsWith('/') || name.Split('/').Contains("..")) throw new Failure(Messages.UnsafeZip);
                         var directory = name.EndsWith('/');
                         var entry = new PaxTarEntry(directory ? TarEntryType.Directory : TarEntryType.RegularFile, name)
                         {
@@ -235,11 +235,11 @@ public static partial class Backend
                 break;
             case ArchiveFormat.Bzip2 or ArchiveFormat.Xz:
                 var tool = format == ArchiveFormat.Xz ? "/usr/bin/xz" : "/usr/bin/bzip2";
-                if (!File.Exists(tool)) throw new Failure($"Per questo archivio serve {Path.GetFileName(tool)}: installalo dal gestore di pacchetti.");
+                if (!File.Exists(tool)) throw Failure.Of(Messages.ToolNeeded, Path.GetFileName(tool));
                 await Cli.RunToStreamAsync(tool, ["-dc", "--", file], target, TimeSpan.FromMinutes(30), cancellation);
                 break;
             default:
-                throw new Failure("Formato non convertibile.");
+                throw new Failure(Messages.NotConvertible);
         }
     }
 
@@ -252,19 +252,19 @@ public static partial class Backend
             if (name.EndsWith(suffix, StringComparison.Ordinal)) name = name[..^suffix.Length];
         }
         name = new string(name.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '-').ToArray()).Trim('-', '.', '_');
-        return "cm-import/" + (name.Length == 0 ? "immagine" : name[..Math.Min(60, name.Length)]) + ":latest";
+        return "cm-import/" + (name.Length == 0 ? "image" : name[..Math.Min(60, name.Length)]) + ":latest";
     }
 
     /// <summary>Loads or imports the file into the engine of <paramref name="scope"/>, streaming progress.</summary>
     public static async Task<LoadedImage> PerformImportAsync(ImportPlan plan, Scope scope, string reference, Action<string> progress, CancellationToken cancellation = default)
     {
-        if (!scope.Engine.RunsContainers()) throw new Failure("Kubernetes non carica immagini da file: usa un registro.");
+        if (!scope.Engine.RunsContainers()) throw new Failure(Messages.KubernetesNoFiles);
         switch (plan.Kind)
         {
             case ImportKind.Compose:
                 throw new Failure(ComposeUnsupported);
             case ImportKind.Filesystem when !Regex.IsMatch(reference, @"^[a-z0-9][a-z0-9._/-]*(:[A-Za-z0-9_.-]+)?$"):
-                throw new Failure("Nome dell’immagine non valido, per esempio cm-import/app:latest.");
+                throw new Failure(Messages.InvalidImageName);
         }
         var dir = SecureTemp.CreateDirectory("cm-import-");
         try
@@ -274,7 +274,7 @@ public static partial class Backend
             var format = plan.Format;
             if (plan.Nested is { } nested)
             {
-                progress($"Estrazione di {nested}…\n");
+                progress(Localized.F(Messages.Extracting, nested) + "\n");
                 file = await ExtractAsync(nested, plan.Source, dir, cancellation);
                 format = ArchiveFormats.Sniff(file);
             }
@@ -283,7 +283,7 @@ public static partial class Backend
                 : [ArchiveFormat.Tar, ArchiveFormat.Gzip];
             if (!accepted.Contains(format))
             {
-                progress("Conversione in archivio tar…\n");
+                progress(Messages.Converting + "\n");
                 var converted = Path.Combine(dir, "import.tar");
                 await ConvertToTarAsync(file, format, converted, cancellation);
                 file = converted;
@@ -293,15 +293,15 @@ public static partial class Backend
             void Sink(string chunk) { output.Append(chunk); progress(chunk); }
             if (plan.Kind == ImportKind.Image)
             {
-                progress("Caricamento dell’immagine…\n");
+                progress(Messages.LoadingImage + "\n");
                 await Cli.RunAsync(command, [.. scope.EngineArgs, "load", "--input", file], timeout: TimeSpan.FromHours(1), stream: Sink, cancellation: cancellation);
-                progress("Fatto.\n");
+                progress(Messages.Done + "\n");
                 return new LoadedImage(LoadedReference(output.Snapshot()), false);
             }
-            progress($"Importazione del file system come {reference}…\n");
-            await Cli.RunAsync(command, [.. scope.EngineArgs, "import", "--message", "Importata da ContainerManager", file, reference],
+            progress(Localized.F(Messages.ImportingAs, reference) + "\n");
+            await Cli.RunAsync(command, [.. scope.EngineArgs, "import", "--message", "Imported by ContainerManager", file, reference],
                 timeout: TimeSpan.FromHours(1), stream: Sink, cancellation: cancellation);
-            progress("Fatto.\n");
+            progress(Messages.Done + "\n");
             return new LoadedImage(reference, true);
         }
         finally

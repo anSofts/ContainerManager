@@ -215,7 +215,7 @@ internal static class Ui
         if (!any)
         {
             var row = Adw.ActionRow.New();
-            row.SetTitle("Nessuno");
+            row.SetTitle(UiText.None);
             row.AddCssClass("dim-label");
             group.Add(row);
         }
@@ -226,7 +226,7 @@ internal static class Ui
     {
         var done = new TaskCompletionSource<bool>();
         var dialog = Adw.AlertDialog.New(heading, body);
-        dialog.AddResponse("cancel", "Annulla");
+        dialog.AddResponse("cancel", UiText.Cancel);
         dialog.AddResponse("ok", action);
         dialog.SetResponseAppearance("ok", destructive ? Adw.ResponseAppearance.Destructive : Adw.ResponseAppearance.Suggested);
         dialog.SetDefaultResponse("cancel");
@@ -239,7 +239,7 @@ internal static class Ui
     public static void Alert(Widget parent, string heading, string body)
     {
         var dialog = Adw.AlertDialog.New(heading, body);
-        dialog.AddResponse("ok", "OK");
+        dialog.AddResponse("ok", UiText.Ok);
         dialog.Present(parent);
     }
 

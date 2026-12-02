@@ -93,5 +93,5 @@ public static class Ui
     }
 
     public static bool Confirm(Window? owner, string title, string message, string action) =>
-        MessageBox.Show(owner!, message + "\n\n" + action + "?", title, MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+        MessageBox.Show(owner!, message + "\n\n" + Localized.F(UiText.ConfirmQuestion, action), title, MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK;
 }

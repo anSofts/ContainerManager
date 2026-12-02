@@ -109,7 +109,7 @@ public static class Cli
             var folder = Path.GetDirectoryName(name);
             var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             if (!SystemDirectories.Any(dir => string.Equals(folder, dir, comparison)) || !IsExecutable(name))
-                throw new Failure("Programma di sistema mancante: " + name);
+                throw Failure.Of(Messages.SystemToolMissing, name);
             return name;
         }
         var custom = ToolSettings.Executable(name);
@@ -117,7 +117,7 @@ public static class Cli
         {
             if (!Path.IsPathFullyQualified(custom) || !IsExecutable(custom)
                 || (OperatingSystem.IsWindows() && !custom.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
-                throw new Failure("Percorso configurato non eseguibile: " + name);
+                throw Failure.Of(Messages.ConfiguredPathNotExecutable, name);
             return custom;
         }
         var path = Environment.GetEnvironmentVariable("PATH") ?? "";
@@ -131,7 +131,7 @@ public static class Cli
             var file = Path.Combine(dir, fileName);
             if (IsExecutable(file)) return file;
         }
-        throw new Failure("Programma mancante: " + name + ". Controllati PATH e percorsi standard di " + (OperatingSystem.IsWindows() ? "Windows." : "Linux."));
+        throw Failure.Of(Messages.ProgramMissing, name, OperatingSystem.IsWindows() ? "Windows" : "Linux");
     }
 
     private static readonly Regex[] Sensitive =
@@ -142,7 +142,7 @@ public static class Cli
     ];
 
     public static string Redact(string text) =>
-        string.Join("\n", text.Split('\n').Select(line => Sensitive.Any(pattern => pattern.IsMatch(line)) ? "[riga riservata]" : line));
+        string.Join("\n", text.Split('\n').Select(line => Sensitive.Any(pattern => pattern.IsMatch(line)) ? Messages.LineHidden : line));
 
     /// <summary>
     /// Runs a CLI and returns its standard output. With <paramref name="stream"/>, output
@@ -188,7 +188,7 @@ public static class Cli
         }
         catch (Win32Exception error)
         {
-            throw new Failure("Impossibile avviare " + label + ": " + error.Message);
+            throw Failure.Of(Messages.CannotStart, label, error.Message);
         }
         if (OperatingSystem.IsWindows()) JobObject.Assign(child);
         try
@@ -216,7 +216,7 @@ public static class Cli
         }
         catch (OperationCanceledException) when (deadline.IsCancellationRequested && !cancellation.IsCancellationRequested)
         {
-            throw new Failure("Tempo scaduto: " + label);
+            throw Failure.Of(Messages.TimedOut, label);
         }
         finally
         {
@@ -233,21 +233,21 @@ public static class Cli
     {
         var lower = raw.ToLowerInvariant();
         if (new[] { "permission denied", "forbidden", "unauthorized", "access denied", "access is denied" }.Any(lower.Contains))
-            return new Failure("Accesso negato da " + name + ". Verifica permessi e credenziali.");
+            return Failure.Of(Messages.AccessDenied, name);
         if (new[]
             {
                 "cannot connect", "connection refused", "daemon is not running", "service is not running", "apiserver is not running",
                 "is the docker daemon running", "error during connect", "docker desktop is not running", "unable to connect to podman",
                 "podman machine start", "connectex", "no connection could be made",
             }.Any(lower.Contains))
-            return new Failure("Motore o endpoint " + name + " non raggiungibile. Verifica che sia avviato.");
+            return Failure.Of(Messages.EngineUnreachable, name);
         if (new[]
             {
                 "unable to connect to the server", "no such host", "i/o timeout", "tls handshake timeout", "context deadline exceeded",
                 "client.timeout exceeded", "request timeout",
             }.Any(lower.Contains))
-            return new Failure("Cluster o endpoint di " + name + " non raggiungibile: controlla rete, VPN e contesto selezionato.");
-        return new Failure(name + " (uscita " + code + ") " + Redact(raw.Trim()));
+            return Failure.Of(Messages.ClusterUnreachable, name);
+        return Failure.Of(Messages.ExitCode, name, code, Redact(raw.Trim()));
     }
 
     private static void Kill(Process child, bool wait)
@@ -296,7 +296,7 @@ public static class Cli
                 if (index == 0 && sink is not null) sink.Write(bytes);
                 else if (index == 0)
                 {
-                    if (output.Length + bytes.Length > MaxOutput) throw new Failure("Risposta troppo grande: restringere la selezione.");
+                    if (output.Length + bytes.Length > MaxOutput) throw new Failure(Messages.ResponseTooLarge);
                     output.Write(bytes);
                 }
                 else if (errors.Length < MaxErrors)
@@ -334,10 +334,10 @@ public static class Cli
             if (line.Contains("-----BEGIN ") && line.Contains("PRIVATE KEY-----")) inPrivateKey = true;
             try
             {
-                if (state.Dropping) return "[riga lunga omessa]";
+                if (state.Dropping) return Messages.LongLineOmitted;
                 // Internal parsing (e.g. archive listings) is never displayed and must see real names.
                 if (!redacting) return line;
-                if (inPrivateKey || secrets.Any(secret => secret.Length > 0 && line.Contains(secret, StringComparison.Ordinal))) return "[riga riservata]";
+                if (inPrivateKey || secrets.Any(secret => secret.Length > 0 && line.Contains(secret, StringComparison.Ordinal))) return Messages.LineHidden;
                 return Redact(line);
             }
             finally

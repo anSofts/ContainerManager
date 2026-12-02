@@ -11,8 +11,14 @@ namespace ContainerManager.Core.Tests;
 internal static class Setup
 {
     [ModuleInitializer]
-    internal static void Initialize() =>
+    internal static void Initialize()
+    {
         ToolSettings.FilePath = Path.Combine(Path.GetTempPath(), "cm-tests-settings-" + Guid.NewGuid().ToString("N") + ".json");
+        // Assertions read the Italian messages: pin the language so the tests behave the same
+        // on every machine. LocalizationTests checks the English texts separately.
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = new("it-IT");
+        System.Globalization.CultureInfo.CurrentUICulture = new("it-IT");
+    }
 }
 
 internal sealed record Rule(string Match, string? Stdout = null, string? Stderr = null, int Exit = 0, string? SetState = null, int? SleepMs = null);
