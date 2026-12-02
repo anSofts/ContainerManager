@@ -39,7 +39,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME#mac-v}"
           source=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist)
-          test "$tag" = "$source" || { echo "Il tag ($tag) non corrisponde a Info.plist ($source)"; exit 1; }
+          test "$tag" = "$source" || { echo "The tag ($tag) does not match Info.plist ($source)"; exit 1; }
           echo "value=$tag" >> "$GITHUB_OUTPUT"
       - name: Test and build
         run: ./build.sh --test
@@ -50,7 +50,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag \
-            --title "ContainerManager ${{ steps.version.outputs.value }} per macOS" \
+            --title "ContainerManager ${{ steps.version.outputs.value }} for macOS" \
             --notes-file ../.github/release/mac.md \
             "ContainerManager-${{ steps.version.outputs.value }}-macos-arm64.zip"
 
@@ -72,7 +72,7 @@ jobs:
         run: |
           $tag = $env:GITHUB_REF_NAME -replace '^windows-v', ''
           $source = ([xml](Get-Content ../Directory.Build.props)).Project.PropertyGroup.Version
-          if ($tag -ne $source) { throw "Il tag ($tag) non corrisponde a Directory.Build.props ($source)" }
+          if ($tag -ne $source) { throw "The tag ($tag) does not match Directory.Build.props ($source)" }
           "value=$tag" >> $env:GITHUB_OUTPUT
       - name: Test
         run: dotnet test ../core/tests/ManagerCore.Tests -c Release
@@ -90,7 +90,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create $env:GITHUB_REF_NAME --verify-tag `
-            --title "ContainerManager ${{ steps.version.outputs.value }} per Windows" `
+            --title "ContainerManager ${{ steps.version.outputs.value }} for Windows" `
             --notes-file ../.github/release/windows.md `
             (Get-ChildItem ../dist/*.exe).FullName
 
@@ -115,7 +115,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME#linux-v}"
           source=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' ../Directory.Build.props)
-          test "$tag" = "$source" || { echo "Il tag ($tag) non corrisponde a Directory.Build.props ($source)"; exit 1; }
+          test "$tag" = "$source" || { echo "The tag ($tag) does not match Directory.Build.props ($source)"; exit 1; }
       - name: System packages
         run: |
           sudo apt-get update -q
@@ -161,6 +161,6 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#linux-v}"
           gh release create "$GITHUB_REF_NAME" --verify-tag \
-            --title "ContainerManager $version per Linux" \
+            --title "ContainerManager $version for Linux" \
             --notes-file .github/release/linux.md \
             dist/*.tar.gz
