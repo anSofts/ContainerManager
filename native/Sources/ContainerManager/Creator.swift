@@ -81,7 +81,7 @@ struct Creator: View {
             }
             if !error.isEmpty { Text(error).foregroundStyle(.red).textSelection(.enabled) }
             HStack {
-                Button(running ? "Stop" : "Cancel") {
+                Button(running ? "Interrupt" : "Cancel") {
                     if let work { work.cancel() } else { dismiss() }
                 }.keyboardShortcut(.cancelAction)
                 Spacer()
