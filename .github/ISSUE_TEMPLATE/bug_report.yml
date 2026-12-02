@@ -1,0 +1,44 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! English or Italian are both fine. Please remove secrets from logs and screenshots.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: App
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: e.g. 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: Engine and version
+      description: Output of `docker version`, `podman version`, `container --version` or `kubectl version`.
+      placeholder: e.g. Docker 29.1, Docker Desktop 4.50
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead, with the error message shown by the app.
+    validations:
+      required: true
+  - type: textarea
+    id: os
+    attributes:
+      label: System
+      description: Operating system and version (e.g. Windows 11 24H2, Ubuntu 24.04, macOS 15.5).
